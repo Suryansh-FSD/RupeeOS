@@ -5,25 +5,58 @@ import { observeReducedMotion } from '../utils/motion.js';
 /** @type {Map<string, Chart>} */
 const chartRegistry = new Map();
 
-/* Solid, restrained fintech chart palette */
+/* Exact reference doughnut segment colours */
 const FALLBACK_PALETTE = [
-  '#8B7CE8', // Violet
-  '#35C9A2', // Emerald
-  '#60A5FA', // Blue
-  '#E8BC65', // Amber
-  '#F07886', // Coral
-  '#A78BFA', // Lavender
-  '#38BDF8', // Sky
-  '#A1A9B8', // Slate
+  '#7C3AED', // Purple
+  '#2563EB', // Blue
+  '#FACC15', // Yellow
+  '#EC4899', // Pink
+  '#10B981', // Green
+  '#8B5CF6',
+  '#38BDF8',
+  '#9CA3AF'
 ];
 
 const FONT_FAMILY = "'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
-const GRID_COLOR = 'rgba(255, 255, 255, 0.06)';
-const TICK_COLOR = '#A1A9B8';
-const LEGEND_COLOR = '#A1A9B8';
+
+function getThemeChartColors() {
+  if (typeof document === 'undefined') {
+    return {
+      isLight: false,
+      textPrimary: '#F9FAFB',
+      textSecondary: '#9CA3AF',
+      gridColor: 'rgba(255, 255, 255, 0.06)',
+      surfaceBg: '#121419',
+      tooltipBg: '#121419',
+      tooltipBorder: 'rgba(255, 255, 255, 0.12)',
+      barIncome: '#E5E7EB',
+      barExpense: '#4B5160',
+      linePrimary: '#E5E7EB',
+      lineFill: 'rgba(255, 255, 255, 0.08)',
+      lineIncome: '#22C55E',
+      lineIncomeFill: 'rgba(34, 197, 94, 0.1)'
+    };
+  }
+  const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+  return {
+    isLight,
+    textPrimary: isLight ? '#111827' : '#F9FAFB',
+    textSecondary: isLight ? '#6B7280' : '#9CA3AF',
+    gridColor: isLight ? 'rgba(15, 23, 42, 0.07)' : 'rgba(255, 255, 255, 0.06)',
+    surfaceBg: isLight ? '#FFFFFF' : '#121419',
+    tooltipBg: isLight ? '#111827' : '#191C23',
+    tooltipBorder: isLight ? 'rgba(15, 23, 42, 0.12)' : 'rgba(255, 255, 255, 0.12)',
+    barIncome: isLight ? '#1E2433' : '#E5E7EB',
+    barExpense: isLight ? '#9CA3AF' : '#4B5160',
+    linePrimary: isLight ? '#1E2433' : '#E5E7EB',
+    lineFill: isLight ? 'rgba(30, 36, 51, 0.08)' : 'rgba(255, 255, 255, 0.08)',
+    lineIncome: isLight ? '#10B981' : '#22C55E',
+    lineIncomeFill: isLight ? 'rgba(16, 185, 129, 0.1)' : 'rgba(34, 197, 94, 0.1)'
+  };
+}
 
 function getChartAnimation() {
-  return observeReducedMotion() ? false : { duration: 480, easing: 'easeOutQuart' };
+  return observeReducedMotion() ? false : { duration: 420, easing: 'easeOutQuart' };
 }
 
 function resolveCanvas(canvasOrId) {
@@ -80,12 +113,12 @@ function registerChart(canvas, chart) {
   return chart;
 }
 
-function getBaseTooltipOptions() {
+function getBaseTooltipOptions(theme) {
   return {
-    backgroundColor: '#0D1423',
-    titleColor: '#F5F5FA',
-    bodyColor: '#A1A9B8',
-    borderColor: 'rgba(255, 255, 255, 0.12)',
+    backgroundColor: theme.tooltipBg,
+    titleColor: '#F9FAFB',
+    bodyColor: '#D1D5DB',
+    borderColor: theme.tooltipBorder,
     borderWidth: 1,
     padding: 10,
     cornerRadius: 8,
@@ -96,6 +129,7 @@ function getBaseTooltipOptions() {
 }
 
 function renderEmptyChart(canvas, message) {
+  const theme = getThemeChartColors();
   const emptyStatePlugin = {
     id: 'rupeeosEmptyState',
     afterDraw(chart) {
@@ -109,7 +143,7 @@ function renderEmptyChart(canvas, message) {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.font = `500 13px ${FONT_FAMILY}`;
-      ctx.fillStyle = TICK_COLOR;
+      ctx.fillStyle = theme.textSecondary;
       ctx.fillText(message, centerX, centerY);
       ctx.restore();
     },
@@ -121,14 +155,8 @@ function renderEmptyChart(canvas, message) {
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      plugins: {
-        legend: { display: false },
-        tooltip: { enabled: false },
-      },
-      scales: {
-        x: { display: false },
-        y: { display: false },
-      },
+      plugins: { legend: { display: false }, tooltip: { enabled: false } },
+      scales: { x: { display: false }, y: { display: false } },
     },
     plugins: [emptyStatePlugin],
   });
@@ -137,7 +165,7 @@ function renderEmptyChart(canvas, message) {
 }
 
 /**
- * Renders a clean circular spending chart with solid colours and centered total.
+ * Renders the reference circular spending doughnut chart.
  */
 export function renderCategoryDoughnut(canvasOrId, categoryData = [], categories = [], options = {}) {
   const canvas = resolveCanvas(canvasOrId);
@@ -153,6 +181,7 @@ export function renderCategoryDoughnut(canvasOrId, categoryData = [], categories
     return renderEmptyChart(canvas, 'No expense data for this period');
   }
 
+  const theme = getThemeChartColors();
   const colorMap = new Map(
     (Array.isArray(categories) ? categories : [])
       .filter((c) => c?.name && c?.color)
@@ -163,8 +192,8 @@ export function renderCategoryDoughnut(canvasOrId, categoryData = [], categories
   const values = items.map((item) => Number(item.total));
   const colors = items.map(
     (item, idx) =>
-      colorMap.get(String(item.category).toLowerCase()) ||
-      FALLBACK_PALETTE[idx % FALLBACK_PALETTE.length]
+      FALLBACK_PALETTE[idx % FALLBACK_PALETTE.length] ||
+      colorMap.get(String(item.category).toLowerCase())
   );
 
   const grandTotal = values.reduce((sum, val) => sum + val, 0);
@@ -183,13 +212,13 @@ export function renderCategoryDoughnut(canvasOrId, categoryData = [], categories
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
 
-      ctx.font = `500 11px ${FONT_FAMILY}`;
-      ctx.fillStyle = '#A1A9B8';
-      ctx.fillText('Total Spent', centerX, centerY - 11);
+      ctx.font = `700 18px ${FONT_FAMILY}`;
+      ctx.fillStyle = theme.textPrimary;
+      ctx.fillText(formatCompactINR(grandTotal), centerX, centerY - 6);
 
-      ctx.font = `700 17px ${FONT_FAMILY}`;
-      ctx.fillStyle = '#F5F5FA';
-      ctx.fillText(formatCompactINR(grandTotal), centerX, centerY + 10);
+      ctx.font = `500 11px ${FONT_FAMILY}`;
+      ctx.fillStyle = theme.textSecondary;
+      ctx.fillText('Total Spent', centerX, centerY + 13);
       ctx.restore();
     },
   };
@@ -202,11 +231,9 @@ export function renderCategoryDoughnut(canvasOrId, categoryData = [], categories
         {
           data: values,
           backgroundColor: colors,
-          borderColor: '#111B2C',
+          borderColor: theme.surfaceBg,
           borderWidth: 2,
-          borderRadius: 4,
-          spacing: 2,
-          hoverOffset: 5,
+          hoverOffset: 4,
         },
       ],
     },
@@ -214,7 +241,7 @@ export function renderCategoryDoughnut(canvasOrId, categoryData = [], categories
       responsive: true,
       maintainAspectRatio: false,
       animation: getChartAnimation(),
-      cutout: '72%',
+      cutout: '70%',
       plugins: {
         legend: {
           display: showLegend,
@@ -225,12 +252,12 @@ export function renderCategoryDoughnut(canvasOrId, categoryData = [], categories
             boxWidth: 8,
             boxHeight: 8,
             padding: 14,
-            color: LEGEND_COLOR,
+            color: theme.textSecondary,
             font: { family: FONT_FAMILY, size: 12, weight: '500' },
           },
         },
         tooltip: {
-          ...getBaseTooltipOptions(),
+          ...getBaseTooltipOptions(theme),
           callbacks: {
             label(ctx) {
               const value = Number(ctx.parsed) || 0;
@@ -248,9 +275,9 @@ export function renderCategoryDoughnut(canvasOrId, categoryData = [], categories
 }
 
 /**
- * Renders a grouped bar chart comparing Monthly Income (#35C9A2) vs Expenses (#8B7CE8).
+ * Renders the reference Cash Flow Overview grouped bar chart.
  */
-export function renderMonthlyBarChart(canvasOrId, monthlyTrend = []) {
+export function renderMonthlyBarChart(canvasOrId, monthlyTrend = [], options = {}) {
   const canvas = resolveCanvas(canvasOrId);
   if (!canvas) return null;
 
@@ -263,9 +290,11 @@ export function renderMonthlyBarChart(canvasOrId, monthlyTrend = []) {
     return renderEmptyChart(canvas, 'No monthly income or expense data yet');
   }
 
+  const theme = getThemeChartColors();
   const labels = items.map((d) => d.label || d.month);
   const incomeData = items.map((d) => Number(d.income) || 0);
   const expenseData = items.map((d) => Number(d.expense) || 0);
+  const legendPosition = options?.legendPosition || 'right';
 
   const chart = new Chart(canvas, {
     type: 'bar',
@@ -275,16 +304,16 @@ export function renderMonthlyBarChart(canvasOrId, monthlyTrend = []) {
         {
           label: 'Income',
           data: incomeData,
-          backgroundColor: '#35C9A2',
-          borderRadius: 5,
-          maxBarThickness: 22,
+          backgroundColor: theme.barIncome,
+          borderRadius: 4,
+          maxBarThickness: 28,
         },
         {
           label: 'Expenses',
           data: expenseData,
-          backgroundColor: '#8B7CE8',
-          borderRadius: 5,
-          maxBarThickness: 22,
+          backgroundColor: theme.barExpense,
+          borderRadius: 4,
+          maxBarThickness: 28,
         },
       ],
     },
@@ -292,26 +321,23 @@ export function renderMonthlyBarChart(canvasOrId, monthlyTrend = []) {
       responsive: true,
       maintainAspectRatio: false,
       animation: getChartAnimation(),
-      interaction: {
-        mode: 'index',
-        intersect: false,
-      },
+      interaction: { mode: 'index', intersect: false },
       plugins: {
         legend: {
-          position: 'top',
-          align: 'end',
+          position: legendPosition,
+          align: 'center',
           labels: {
             usePointStyle: true,
             pointStyle: 'circle',
             boxWidth: 8,
             boxHeight: 8,
             padding: 14,
-            color: LEGEND_COLOR,
+            color: theme.textSecondary,
             font: { family: FONT_FAMILY, size: 12, weight: '500' },
           },
         },
         tooltip: {
-          ...getBaseTooltipOptions(),
+          ...getBaseTooltipOptions(theme),
           callbacks: {
             label(ctx) {
               return ` ${ctx.dataset.label}: ${formatINR(ctx.parsed.y)}`;
@@ -324,16 +350,16 @@ export function renderMonthlyBarChart(canvasOrId, monthlyTrend = []) {
           grid: { display: false },
           border: { display: false },
           ticks: {
-            color: TICK_COLOR,
+            color: theme.textSecondary,
             font: { family: FONT_FAMILY, size: 11 },
           },
         },
         y: {
           beginAtZero: true,
           border: { display: false },
-          grid: { color: GRID_COLOR },
+          grid: { color: theme.gridColor },
           ticks: {
-            color: TICK_COLOR,
+            color: theme.textSecondary,
             font: { family: FONT_FAMILY, size: 11 },
             callback(value) {
               return formatCompactINR(value);
@@ -349,7 +375,6 @@ export function renderMonthlyBarChart(canvasOrId, monthlyTrend = []) {
 
 /**
  * Renders a solid-colour line/area chart of daily spending and income.
- * Zero gradients — uses solid translucent fills.
  */
 export function renderDailyLineChart(canvasOrId, dailyTrend = []) {
   const canvas = resolveCanvas(canvasOrId);
@@ -365,6 +390,7 @@ export function renderDailyLineChart(canvasOrId, dailyTrend = []) {
     return renderEmptyChart(canvas, 'No daily activity for this month');
   }
 
+  const theme = getThemeChartColors();
   const labels = items.map((d) => d.day || d.date);
   const expenseData = items.map((d) => Number(d.expense) || 0);
 
@@ -372,14 +398,14 @@ export function renderDailyLineChart(canvasOrId, dailyTrend = []) {
     {
       label: 'Expenses',
       data: expenseData,
-      borderColor: '#A78BFA',
-      backgroundColor: 'rgba(167, 139, 250, 0.12)',
+      borderColor: theme.linePrimary,
+      backgroundColor: theme.lineFill,
       borderWidth: 2,
       tension: 0.35,
       fill: true,
       pointRadius: 2,
       pointHoverRadius: 5,
-      pointBackgroundColor: '#A78BFA',
+      pointBackgroundColor: theme.linePrimary,
     },
   ];
 
@@ -387,14 +413,14 @@ export function renderDailyLineChart(canvasOrId, dailyTrend = []) {
     datasets.push({
       label: 'Income',
       data: items.map((d) => Number(d.income) || 0),
-      borderColor: '#35C9A2',
-      backgroundColor: 'rgba(53, 201, 162, 0.10)',
+      borderColor: theme.lineIncome,
+      backgroundColor: theme.lineIncomeFill,
       borderWidth: 2,
       tension: 0.35,
       fill: true,
       pointRadius: 2,
       pointHoverRadius: 5,
-      pointBackgroundColor: '#35C9A2',
+      pointBackgroundColor: theme.lineIncome,
     });
   }
 
@@ -405,10 +431,7 @@ export function renderDailyLineChart(canvasOrId, dailyTrend = []) {
       responsive: true,
       maintainAspectRatio: false,
       animation: getChartAnimation(),
-      interaction: {
-        mode: 'index',
-        intersect: false,
-      },
+      interaction: { mode: 'index', intersect: false },
       plugins: {
         legend: {
           display: hasIncome,
@@ -420,12 +443,12 @@ export function renderDailyLineChart(canvasOrId, dailyTrend = []) {
             boxWidth: 8,
             boxHeight: 8,
             padding: 12,
-            color: LEGEND_COLOR,
+            color: theme.textSecondary,
             font: { family: FONT_FAMILY, size: 12, weight: '500' },
           },
         },
         tooltip: {
-          ...getBaseTooltipOptions(),
+          ...getBaseTooltipOptions(theme),
           callbacks: {
             title(tooltipItems) {
               const idx = tooltipItems[0]?.dataIndex;
@@ -442,7 +465,7 @@ export function renderDailyLineChart(canvasOrId, dailyTrend = []) {
           grid: { display: false },
           border: { display: false },
           ticks: {
-            color: TICK_COLOR,
+            color: theme.textSecondary,
             maxTicksLimit: 10,
             font: { family: FONT_FAMILY, size: 11 },
           },
@@ -450,9 +473,9 @@ export function renderDailyLineChart(canvasOrId, dailyTrend = []) {
         y: {
           beginAtZero: true,
           border: { display: false },
-          grid: { color: GRID_COLOR },
+          grid: { color: theme.gridColor },
           ticks: {
-            color: TICK_COLOR,
+            color: theme.textSecondary,
             font: { family: FONT_FAMILY, size: 11 },
             callback(value) {
               return formatCompactINR(value);
@@ -483,13 +506,14 @@ export function renderBudgetBarChart(canvasOrId, evaluatedBudgets = []) {
     return renderEmptyChart(canvas, 'No budgets configured for this month');
   }
 
+  const theme = getThemeChartColors();
   const labels = items.map((b) => b.category);
   const limits = items.map((b) => Number(b.limit) || 0);
   const spent = items.map((b) => Number(b.spent) || 0);
   const spentColors = items.map((b) => {
-    if (b.status === 'exceeded') return '#F07886';
-    if (b.status === 'warning') return '#E8BC65';
-    return '#35C9A2';
+    if (b.status === 'exceeded') return '#EF4444';
+    if (b.status === 'warning') return '#F59E0B';
+    return theme.isLight ? '#10B981' : '#22C55E';
   });
 
   const chart = new Chart(canvas, {
@@ -500,8 +524,8 @@ export function renderBudgetBarChart(canvasOrId, evaluatedBudgets = []) {
         {
           label: 'Budget Limit',
           data: limits,
-          backgroundColor: 'rgba(255, 255, 255, 0.12)',
-          borderColor: 'rgba(255, 255, 255, 0.28)',
+          backgroundColor: theme.isLight ? 'rgba(15, 23, 42, 0.1)' : 'rgba(255, 255, 255, 0.12)',
+          borderColor: theme.isLight ? 'rgba(15, 23, 42, 0.2)' : 'rgba(255, 255, 255, 0.24)',
           borderWidth: 1,
           borderRadius: 4,
           barPercentage: 0.72,
@@ -520,10 +544,7 @@ export function renderBudgetBarChart(canvasOrId, evaluatedBudgets = []) {
       responsive: true,
       maintainAspectRatio: false,
       animation: getChartAnimation(),
-      interaction: {
-        mode: 'index',
-        intersect: false,
-      },
+      interaction: { mode: 'index', intersect: false },
       plugins: {
         legend: {
           position: 'top',
@@ -534,12 +555,12 @@ export function renderBudgetBarChart(canvasOrId, evaluatedBudgets = []) {
             boxWidth: 8,
             boxHeight: 8,
             padding: 14,
-            color: LEGEND_COLOR,
+            color: theme.textSecondary,
             font: { family: FONT_FAMILY, size: 12, weight: '500' },
           },
         },
         tooltip: {
-          ...getBaseTooltipOptions(),
+          ...getBaseTooltipOptions(theme),
           callbacks: {
             label(ctx) {
               const item = items[ctx.dataIndex];
@@ -560,9 +581,9 @@ export function renderBudgetBarChart(canvasOrId, evaluatedBudgets = []) {
         x: {
           beginAtZero: true,
           border: { display: false },
-          grid: { color: GRID_COLOR },
+          grid: { color: theme.gridColor },
           ticks: {
-            color: TICK_COLOR,
+            color: theme.textSecondary,
             font: { family: FONT_FAMILY, size: 11 },
             callback(value) {
               return formatCompactINR(value);
@@ -573,7 +594,7 @@ export function renderBudgetBarChart(canvasOrId, evaluatedBudgets = []) {
           grid: { display: false },
           border: { display: false },
           ticks: {
-            color: LEGEND_COLOR,
+            color: theme.textSecondary,
             font: { family: FONT_FAMILY, size: 12, weight: '500' },
           },
         },

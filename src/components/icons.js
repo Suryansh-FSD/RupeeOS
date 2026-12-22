@@ -8,15 +8,12 @@
  * @param {number} [size=36]
  * @returns {string}
  */
-export function getBrandMarkSvg(size = 36) {
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="${size}" height="${size}" fill="none" aria-hidden="true">
-  <rect x="2" y="2" width="60" height="60" rx="14" fill="#111B2C" stroke="#FFFFFF" stroke-opacity="0.12" stroke-width="1.5" />
-  <ellipse cx="32" cy="32" rx="23.5" ry="10.5" transform="rotate(-28 32 32)" stroke="#8B7CE8" stroke-width="1.6" stroke-opacity="0.52" stroke-dasharray="48 16 14 8" />
-  <path d="M 14 45.5 C 21 44.5, 26.5 39, 32.5 34.5 C 38.5 30, 44 22.5, 49.5 16" stroke="#35C9A2" stroke-width="2.2" stroke-linecap="round" stroke-opacity="0.82" />
-  <path d="M 44.5 16 H 49.5 V 21" stroke="#A78BFA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-  <circle cx="49.5" cy="16" r="2.2" fill="#A78BFA" />
-  <path d="M 22.5 19.5 H 41.5 M 22.5 26.5 H 40 M 27.5 19.5 C 33.5 19.5, 36 22.5, 36 26.5 C 36 31.2, 32 34.5, 24 34.5 L 37.5 46.5" stroke="#F5F5FA" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
-  <circle cx="15" cy="40.5" r="1.8" fill="#8B7CE8" />
+export function getBrandMarkSvg(size = 24) {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+  <path d="M12 3v18" />
+  <path d="M3 12h18" />
+  <path d="M5.64 5.64l12.72 12.72" />
+  <path d="M18.36 5.64L5.64 18.36" />
 </svg>`;
 }
 
@@ -71,6 +68,22 @@ const NAV_ICON_PATHS = {
     '<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5Z" />',
   send:
     '<path d="m22 2-7 20-4-9-9-4Z" /><path d="M22 2 11 13" />',
+  sun:
+    '<circle cx="12" cy="12" r="4" /><path d="M12 2v2" /><path d="M12 20v2" /><path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" /><path d="M2 12h2" /><path d="M20 12h2" /><path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" />',
+  moon:
+    '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />',
+  'chevron-down':
+    '<path d="m6 9 6 6 6-6" />',
+  'log-out':
+    '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" />',
+  'more-horizontal':
+    '<circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /><circle cx="5" cy="12" r="1" />',
+  'arrow-up-right':
+    '<path d="M7 17 17 7" /><path d="M7 7h10v10" />',
+  'arrow-right':
+    '<path d="M5 12h14" /><path d="m12 5 7 7-7 7" />',
+  'plus-circle':
+    '<circle cx="12" cy="12" r="9" /><path d="M12 8v8" /><path d="M8 12h8" />',
 };
 
 /**

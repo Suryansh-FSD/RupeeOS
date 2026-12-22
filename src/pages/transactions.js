@@ -347,7 +347,11 @@ export function openTransactionModal({
             return;
           }
 
-          const extracted = ocrResult.data || ocrResult;
+          const extracted = ocrResult.extraction || ocrResult.data || ocrResult;
+          if (!extracted || typeof extracted !== 'object') {
+            setOcrStatus('danger', '<strong>OCR Error:</strong> No receipt details extracted.');
+            return;
+          }
 
           if (typeof extracted.merchant === 'string' && extracted.merchant.trim() && titleInput) {
             titleInput.value = extracted.merchant.trim().slice(0, 80);

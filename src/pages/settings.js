@@ -9,7 +9,14 @@ import {
   STORAGE_KEYS
 } from '../services/storageService.js';
 import { isSupabaseConfigured } from '../services/supabaseClient.js';
-import { signIn, signInWithGoogle, signOut, signUp } from '../services/authService.js';
+import {
+  resendVerificationEmail,
+  resetPassword,
+  signIn,
+  signInWithGoogle,
+  signOut,
+  signUp
+} from '../services/authService.js';
 import { runIntegrationHealthCheck } from '../services/healthService.js';
 import { fetchINRReferenceRates } from '../services/currencyService.js';
 import { getAAProviderStatus } from '../services/bankIntegrationService.js';
@@ -73,6 +80,11 @@ function openAuthModal(onAuthenticated) {
           <input id="auth-password" name="password" type="password" minlength="6" placeholder="Minimum 6 characters" required />
         </div>
 
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); flex-wrap: wrap;">
+          <button type="button" class="btn btn-sm btn-ghost" id="auth-forgot-btn">Forgot password?</button>
+          <button type="button" class="btn btn-sm btn-ghost" id="auth-resend-btn">Resend verification</button>
+        </div>
+
         <div id="auth-error-banner" class="alert-banner alert-banner--danger" style="display: none;"></div>
 
         <div class="dialog-footer" style="margin: 0 calc(var(--space-5) * -1) calc(var(--space-5) * -1);">
@@ -92,13 +104,38 @@ function openAuthModal(onAuthenticated) {
       const nameGroup = dialog.querySelector('#auth-name-group');
       const submitBtn = dialog.querySelector('#auth-submit-btn');
       const googleBtn = dialog.querySelector('#auth-google-btn');
+      const forgotBtn = dialog.querySelector('#auth-forgot-btn');
+      const resendBtn = dialog.querySelector('#auth-resend-btn');
+      const emailInput = dialog.querySelector('#auth-email');
       const errorBanner = dialog.querySelector('#auth-error-banner');
       const form = dialog.querySelector('#auth-form');
+
+      const showAuthBanner = (message, isSuccess = false) => {
+        errorBanner.className = isSuccess
+          ? 'alert-banner alert-banner--success'
+          : 'alert-banner alert-banner--danger';
+        errorBanner.textContent = message;
+        errorBanner.style.display = 'flex';
+      };
+
+      const hideAuthBanner = () => {
+        errorBanner.style.display = 'none';
+      };
+
+      const getValidatedEmail = () => {
+        const email = String(emailInput?.value || '').trim();
+        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          showAuthBanner('Please enter a valid email address first.');
+          emailInput?.focus();
+          return null;
+        }
+        return email;
+      };
 
       dialog.querySelector('[data-action="cancel"]')?.addEventListener('click', close);
 
       googleBtn?.addEventListener('click', async () => {
-        errorBanner.style.display = 'none';
+        hideAuthBanner();
         googleBtn.disabled = true;
         const labelSpan = googleBtn.querySelector('span');
         if (labelSpan) labelSpan.textContent = 'Redirecting to Google...';
@@ -114,16 +151,73 @@ function openAuthModal(onAuthenticated) {
           if (labelSpan) labelSpan.textContent = 'Continue with Google';
           const rawMsg = res.error.message || 'Google sign-in failed.';
           const isProviderDisabled = /provider is not enabled|unsupported provider/i.test(rawMsg);
-          errorBanner.textContent = isProviderDisabled
-            ? 'Google OAuth is not enabled in Supabase Dashboard yet. Enable Google under Authentication → Providers, or sign in with email and password.'
-            : rawMsg;
-          errorBanner.style.display = 'flex';
+          showAuthBanner(
+            isProviderDisabled
+              ? 'Google OAuth is not enabled in Supabase Dashboard yet. Enable Google under Authentication → Providers, or sign in with email and password.'
+              : rawMsg
+          );
           return;
         }
 
         if (res.url && typeof window !== 'undefined') {
           window.location.assign(res.url);
         }
+      });
+
+      forgotBtn?.addEventListener('click', async () => {
+        hideAuthBanner();
+        const email = getValidatedEmail();
+        if (!email) return;
+
+        forgotBtn.disabled = true;
+        forgotBtn.textContent = 'Sending...';
+        const redirectTo =
+          typeof window !== 'undefined' && window.location?.origin
+            ? window.location.origin
+            : redirectOrigin;
+
+        const res = await resetPassword(email, redirectTo);
+        forgotBtn.disabled = false;
+        forgotBtn.textContent = 'Forgot password?';
+
+        if (res.error) {
+          showAuthBanner(res.error.message || 'Failed to send password reset email.');
+          return;
+        }
+
+        showAuthBanner(
+          'Password reset email sent! Check your inbox for the recovery link.',
+          true
+        );
+        showToast('Password reset email sent', 'success');
+      });
+
+      resendBtn?.addEventListener('click', async () => {
+        hideAuthBanner();
+        const email = getValidatedEmail();
+        if (!email) return;
+
+        resendBtn.disabled = true;
+        resendBtn.textContent = 'Sending...';
+        const redirectTo =
+          typeof window !== 'undefined' && window.location?.origin
+            ? window.location.origin
+            : redirectOrigin;
+
+        const res = await resendVerificationEmail(email, redirectTo);
+        resendBtn.disabled = false;
+        resendBtn.textContent = 'Resend verification';
+
+        if (res.error) {
+          showAuthBanner(res.error.message || 'Failed to resend verification email.');
+          return;
+        }
+
+        showAuthBanner(
+          'Verification email resent! Check your inbox to confirm your account.',
+          true
+        );
+        showToast('Verification email sent', 'success');
       });
 
       const switchTab = (nextMode) => {
@@ -133,7 +227,7 @@ function openAuthModal(onAuthenticated) {
         submitBtn.textContent = isSignup ? 'Create Account' : 'Sign In';
         tabSignin.className = `btn btn-sm ${!isSignup ? 'btn-primary' : 'btn-secondary'}`;
         tabSignup.className = `btn btn-sm ${isSignup ? 'btn-primary' : 'btn-secondary'}`;
-        errorBanner.style.display = 'none';
+        hideAuthBanner();
       };
 
       tabSignin?.addEventListener('click', () => switchTab('signin'));
@@ -141,7 +235,7 @@ function openAuthModal(onAuthenticated) {
 
       form?.addEventListener('submit', async (e) => {
         e.preventDefault();
-        errorBanner.style.display = 'none';
+        hideAuthBanner();
 
         const fd = new FormData(form);
         const email = String(fd.get('email') || '').trim();
@@ -159,8 +253,7 @@ function openAuthModal(onAuthenticated) {
         if (res.error) {
           submitBtn.disabled = false;
           submitBtn.textContent = mode === 'signup' ? 'Create Account' : 'Sign In';
-          errorBanner.textContent = res.error.message;
-          errorBanner.style.display = 'flex';
+          showAuthBanner(res.error.message);
           return;
         }
 

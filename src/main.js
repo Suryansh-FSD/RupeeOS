@@ -1,16 +1,16 @@
 import './styles/motion.css';
-import { escapeHtml } from './utils/formatters.js';
+import { escapeHtml, getCurrentMonth } from './utils/formatters.js';
 import { evaluateBudgets } from './utils/finance.js';
-import { getCurrentMonth } from './utils/formatters.js';
 import {
   getBudgets,
   getCategories,
   getSettings,
   getTransactions,
   initStorage,
+  saveSettings,
   subscribeToRealtimeChanges
 } from './services/storageService.js';
-import { getSession, onAuthStateChange } from './services/authService.js';
+import { getSession, onAuthStateChange, signOut } from './services/authService.js';
 import { isSupabaseConfigured } from './services/supabaseClient.js';
 import { showToast } from './components/toast.js';
 import { destroyAllCharts } from './components/charts.js';
@@ -25,66 +25,27 @@ import * as reportsPage from './pages/reports.js';
 import * as assistantPage from './pages/assistant.js';
 import * as settingsPage from './pages/settings.js';
 
-const ROUTES = [
-  {
-    id: 'dashboard',
-    label: 'Dashboard',
-    icon: 'dashboard',
-    title: 'Dashboard',
-    subtitle: 'Overview of your balance, cashflow & spending pulse',
-    module: dashboardPage
-  },
-  {
-    id: 'transactions',
-    label: 'Transactions',
-    icon: 'transactions',
-    title: 'Transactions',
-    subtitle: 'Search, filter, import & manage every rupee',
-    module: transactionsPage
-  },
-  {
-    id: 'budgets',
-    label: 'Budgets',
-    icon: 'budgets',
-    title: 'Monthly Budgets',
-    subtitle: 'Track category caps & real-time spending alerts',
-    module: budgetsPage
-  },
-  {
-    id: 'categories',
-    label: 'Categories',
-    icon: 'categories',
-    title: 'Categories',
-    subtitle: 'Organize income & expense tags with custom icons',
-    module: categoriesPage
-  },
-  {
-    id: 'reports',
-    label: 'Reports',
-    icon: 'reports',
-    title: 'Reports & Analytics',
-    subtitle: 'Deep-dive spending breakdown & exportable statements',
-    module: reportsPage
-  },
-  {
-    id: 'assistant',
-    label: 'AI Assistant',
-    icon: 'assistant',
-    title: 'AI Assistant',
-    subtitle: 'Ask questions & explore your financial health',
-    module: assistantPage
-  },
-  {
-    id: 'settings',
-    label: 'Settings',
-    icon: 'settings',
-    title: 'Settings',
-    subtitle: 'Profile, cloud sync, backups & preferences',
-    module: settingsPage
-  }
+const GENERAL_ROUTES = [
+  { id: 'dashboard', label: 'Dashboard', icon: 'dashboard', title: 'Dashboard', module: dashboardPage },
+  { id: 'transactions', label: 'Transactions', icon: 'transactions', title: 'Transactions', module: transactionsPage },
+  { id: 'budgets', label: 'Budgets', icon: 'budgets', title: 'Budgets', module: budgetsPage },
+  { id: 'categories', label: 'Categories', icon: 'categories', title: 'Categories', module: categoriesPage },
+  { id: 'reports', label: 'Reports', icon: 'reports', title: 'Reports', module: reportsPage },
+  { id: 'settings', label: 'Settings', icon: 'settings', title: 'Settings', module: settingsPage }
 ];
 
+const ASSISTANT_ROUTE = {
+  id: 'assistant',
+  label: 'AI Assistant',
+  icon: 'assistant',
+  title: 'AI Assistant',
+  module: assistantPage
+};
+
+const ROUTES = [...GENERAL_ROUTES, ASSISTANT_ROUTE];
 const ROUTE_MAP = new Map(ROUTES.map((r) => [r.id, r]));
+
+const THEME_STORAGE_KEY = 'rupeeos_theme';
 
 const appState = {
   transactions: [],
@@ -97,6 +58,36 @@ const appState = {
 let activeRouteId = 'dashboard';
 let unsubscribeRealtime = null;
 let realtimeActiveKey = null;
+
+export function getActiveTheme() {
+  const attr = document.documentElement.getAttribute('data-theme');
+  return attr === 'light' ? 'light' : 'dark';
+}
+
+export function setTheme(nextTheme) {
+  const theme = nextTheme === 'light' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', theme);
+  try {
+    localStorage.setItem(THEME_STORAGE_KEY, theme);
+  } catch {
+    // Ignore storage errors
+  }
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) {
+    meta.setAttribute('content', theme === 'light' ? '#F1F3F7' : '#08090C');
+  }
+  updateThemeToggleUi(theme);
+  renderActivePage();
+}
+
+function updateThemeToggleUi(theme) {
+  const btn = document.getElementById('theme-toggle-btn');
+  if (!btn) return;
+  const isLight = theme === 'light';
+  btn.innerHTML = getNavIcon(isLight ? 'moon' : 'sun', 17);
+  btn.setAttribute('aria-label', isLight ? 'Switch to dark mode' : 'Switch to light mode');
+  btn.setAttribute('title', isLight ? 'Switch to dark mode' : 'Switch to light mode');
+}
 
 function isSupabaseSyncActive() {
   return (
@@ -165,10 +156,10 @@ function renderAppShell() {
   const root = document.getElementById('app');
   if (!root) return;
 
-  const sidebarNavHtml = ROUTES.map(
+  const generalNavHtml = GENERAL_ROUTES.map(
     (r) => `
       <a href="#${r.id}" class="nav-item" data-route="${r.id}">
-        <span class="nav-icon" aria-hidden="true">${getNavIcon(r.icon, 18)}</span>
+        <span class="nav-icon" aria-hidden="true">${getNavIcon(r.icon, 17)}</span>
         <span class="nav-label">${escapeHtml(r.label)}</span>
       </a>
     `
@@ -177,8 +168,8 @@ function renderAppShell() {
   const bottomNavHtml = ROUTES.map(
     (r) => `
       <a href="#${r.id}" class="nav-item" data-route="${r.id}">
-        <span class="nav-icon" aria-hidden="true">${getNavIcon(r.icon, 18)}</span>
-        <span class="nav-label">${escapeHtml(r.label)}</span>
+        <span class="nav-icon" aria-hidden="true">${getNavIcon(r.icon, 17)}</span>
+        <span class="nav-label">${escapeHtml(r.id === 'assistant' ? 'AI' : r.label)}</span>
       </a>
     `
   ).join('');
@@ -186,107 +177,128 @@ function renderAppShell() {
   root.innerHTML = `
     <a href="#main-content" class="skip-link">Skip to main content</a>
     <div class="app-shell">
-      <aside class="sidebar glass-nav" aria-label="Primary navigation">
-        <div class="sidebar-brand">
-          <div class="brand-mark-svg" aria-hidden="true">${getBrandMarkSvg(38)}</div>
-          <div class="brand-text">
-            <span class="brand-name">Rupee<span class="brand-name-accent">OS</span></span>
-            <span class="brand-tagline">Personal Wealth OS</span>
-          </div>
-        </div>
+      <aside class="sidebar" aria-label="Primary navigation">
+        <a href="#dashboard" class="sidebar-brand" data-route="dashboard">
+          <span class="brand-mark-svg" aria-hidden="true">${getBrandMarkSvg(22)}</span>
+          <span class="brand-name">RupeeOS</span>
+        </a>
 
+        <div class="sidebar-section-label">General</div>
         <nav class="sidebar-nav">
-          ${sidebarNavHtml}
+          ${generalNavHtml}
         </nav>
 
+        <div class="sidebar-divider" aria-hidden="true"></div>
+
+        <a href="#assistant" class="nav-item nav-item--assistant" data-route="assistant">
+          <span class="nav-icon" aria-hidden="true">${getNavIcon('assistant', 17)}</span>
+          <span class="nav-label">AI Assistant</span>
+          <span class="beta-badge">Beta</span>
+        </a>
+
+        <div class="sidebar-divider" aria-hidden="true"></div>
+
         <div class="sidebar-footer">
-          <a href="#settings" class="sidebar-profile-pill" data-route="settings" aria-label="Account and settings">
+          <div class="sidebar-section-label" style="padding-inline: var(--space-2); margin-bottom: var(--space-2);">Profile</div>
+          <a href="#settings" class="sidebar-profile-row" data-route="settings">
             <span id="sidebar-user-avatar" class="profile-avatar" aria-hidden="true">SD</span>
-            <div class="profile-meta">
-              <div id="sidebar-user-name" class="profile-name">Suryansh Dixit</div>
-              <div class="profile-sub">INR (₹) · Wealth OS</div>
-            </div>
+            <span id="sidebar-user-name" class="profile-name">Suryansh Dixit</span>
+            <span class="profile-chevron" aria-hidden="true">${getNavIcon('chevron-down', 14)}</span>
           </a>
+          <button type="button" class="nav-item sidebar-signout-btn" id="sidebar-signout-btn">
+            <span class="nav-icon" aria-hidden="true">${getNavIcon('log-out', 17)}</span>
+            <span class="nav-label">Sign Out</span>
+          </button>
         </div>
       </aside>
 
       <div class="app-main">
-        <header class="app-header glass-nav">
-          <div class="header-left">
-            <div class="header-title-group">
-              <h1 id="header-page-title" class="page-title">Dashboard</h1>
-              <p id="header-page-subtitle" class="page-subtitle">Overview of your balance, cashflow &amp; spending pulse</p>
-            </div>
+        <header class="app-header">
+          <div class="header-search-wrap">
+            <span class="header-search-icon" aria-hidden="true">${getNavIcon('search', 16)}</span>
+            <label for="header-global-search" class="visually-hidden">Search transactions, categories</label>
+            <input
+              id="header-global-search"
+              type="search"
+              class="header-search-input"
+              placeholder="Search transactions, categories..."
+              autocomplete="off"
+            />
           </div>
 
           <div class="header-actions">
-            <button type="button" class="header-search-trigger" id="header-search-btn" aria-label="Search transactions">
-              ${getNavIcon('search', 15)}
-              <span class="header-search-label">Search transactions…</span>
-              <kbd class="header-kbd">/</kbd>
-            </button>
+            <button
+              type="button"
+              class="header-circle-btn"
+              id="theme-toggle-btn"
+              aria-label="Toggle theme"
+            ></button>
 
-            <span id="header-mode-badge" class="mode-badge">Demo Mode</span>
-
-            <button type="button" class="header-icon-btn" id="header-alerts-btn" aria-label="Budget alerts">
-              ${getNavIcon('bell', 18)}
+            <button
+              type="button"
+              class="header-circle-btn"
+              id="header-alerts-btn"
+              aria-label="Budget notifications"
+            >
+              ${getNavIcon('bell', 17)}
               <span id="header-alert-dot" class="alert-dot" hidden></span>
             </button>
 
-            <button type="button" class="btn btn-primary btn-sm" id="header-add-tx-btn">
-              ${getNavIcon('plus', 16)}
-              <span>Add Transaction</span>
-            </button>
+            <a href="#settings" class="header-profile-pill" data-route="settings">
+              <span id="header-user-avatar" class="profile-avatar" aria-hidden="true">SD</span>
+              <span id="header-user-name" class="header-profile-name">Suryansh Dixit</span>
+              <span class="profile-chevron" aria-hidden="true">${getNavIcon('chevron-down', 14)}</span>
+            </a>
           </div>
         </header>
 
         <main id="main-content" class="page-content" tabindex="-1"></main>
       </div>
 
-      <nav class="bottom-nav glass-nav" aria-label="Mobile navigation">
+      <nav class="bottom-nav" aria-label="Mobile navigation">
         ${bottomNavHtml}
       </nav>
     </div>
   `;
 
-  document.getElementById('header-add-tx-btn')?.addEventListener('click', () => {
-    transactionsPage.openTransactionModal({
-      categories: appState.categories,
-      onSaved: refresh,
-      isSupabaseMode: isSupabaseSyncActive()
-    });
-  });
+  updateThemeToggleUi(getActiveTheme());
 
-  document.getElementById('header-search-btn')?.addEventListener('click', () => {
-    navigate('transactions');
-    requestAnimationFrame(() => {
-      document.getElementById('tx-search-input')?.focus();
-    });
+  document.getElementById('theme-toggle-btn')?.addEventListener('click', () => {
+    setTheme(getActiveTheme() === 'dark' ? 'light' : 'dark');
   });
 
   document.getElementById('header-alerts-btn')?.addEventListener('click', () => {
     navigate('budgets');
   });
 
-  document.addEventListener('keydown', (e) => {
-    if (
-      e.key === '/' &&
-      !e.metaKey &&
-      !e.ctrlKey &&
-      !e.altKey &&
-      document.activeElement?.tagName !== 'INPUT' &&
-      document.activeElement?.tagName !== 'TEXTAREA' &&
-      document.activeElement?.tagName !== 'SELECT'
-    ) {
+  const globalSearch = document.getElementById('header-global-search');
+  globalSearch?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
       e.preventDefault();
       navigate('transactions');
       requestAnimationFrame(() => {
-        document.getElementById('tx-search-input')?.focus();
+        const txSearch = document.getElementById('tx-search-input');
+        if (txSearch) {
+          txSearch.value = globalSearch.value;
+          txSearch.dispatchEvent(new Event('input', { bubbles: true }));
+          txSearch.focus();
+        }
       });
     }
   });
 
-  root.querySelectorAll('.nav-item[data-route], .sidebar-profile-pill[data-route]').forEach((link) => {
+  document.getElementById('sidebar-signout-btn')?.addEventListener('click', async () => {
+    if (isSupabaseSyncActive()) {
+      await signOut();
+      await saveSettings({ mode: 'demo' });
+      showToast('Signed out of Supabase Sync', 'info');
+      await refresh();
+    } else {
+      navigate('settings');
+    }
+  });
+
+  root.querySelectorAll('[data-route]').forEach((link) => {
     link.addEventListener('click', (e) => {
       const routeId = link.getAttribute('data-route');
       if (routeId) {
@@ -298,35 +310,20 @@ function renderAppShell() {
 }
 
 function updateShellChrome(route) {
-  const titleEl = document.getElementById('header-page-title');
-  if (titleEl) {
-    titleEl.textContent = route.title;
-  }
-
-  const subtitleEl = document.getElementById('header-page-subtitle');
-  if (subtitleEl) {
-    subtitleEl.textContent = route.subtitle || '';
-  }
-
   document.title = `${route.title} — RupeeOS`;
 
-  const badgeEl = document.getElementById('header-mode-badge');
-  if (badgeEl) {
-    const isSupabase = isSupabaseSyncActive();
-    badgeEl.textContent = isSupabase ? 'Supabase Sync' : 'Demo Mode';
-    badgeEl.className = isSupabase ? 'mode-badge mode-badge--supabase' : 'mode-badge';
-  }
-
   const userName = appState.settings?.name || 'Suryansh Dixit';
-  const userEl = document.getElementById('sidebar-user-name');
-  if (userEl) {
-    userEl.textContent = userName;
-  }
+  const initials = getInitials(userName);
 
-  const avatarEl = document.getElementById('sidebar-user-avatar');
-  if (avatarEl) {
-    avatarEl.textContent = getInitials(userName);
-  }
+  ['sidebar-user-name', 'header-user-name'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = userName;
+  });
+
+  ['sidebar-user-avatar', 'header-user-avatar'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = initials;
+  });
 
   const alertDot = document.getElementById('header-alert-dot');
   if (alertDot) {

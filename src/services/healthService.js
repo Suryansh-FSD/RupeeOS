@@ -1,6 +1,8 @@
 /**
  * Live integration health check service for RupeeOS.
- * Performs actual runtime probes against each integration rather than only checking env vars.
+ * Performs actual runtime probes against each integration and reports both
+ * `status` and `stage` to clearly distinguish configured, reachable,
+ * authenticated, and operational states.
  */
 
 import { getAAProviderStatus } from './bankIntegrationService.js';
@@ -22,6 +24,15 @@ function readSupabaseUrlAndKey() {
   return { url, anonKey };
 }
 
+async function hasActiveSupabaseSession(client) {
+  try {
+    const { data, error } = await client.auth.getSession();
+    return !error && Boolean(data?.session?.user);
+  } catch {
+    return false;
+  }
+}
+
 async function checkSupabaseAuth() {
   const start = nowMs();
   const id = 'supabaseAuth';
@@ -32,6 +43,7 @@ async function checkSupabaseAuth() {
       id,
       name,
       status: 'awaiting_credentials',
+      stage: 'configured',
       detail: 'Supabase URL or Anon Key not configured (Demo Mode active).',
       latencyMs: Math.round(nowMs() - start)
     };
@@ -57,6 +69,7 @@ async function checkSupabaseAuth() {
         id,
         name,
         status: 'error',
+        stage: 'configured',
         detail: `Auth health endpoint returned HTTP ${healthRes.status}.`,
         latencyMs: Math.round(nowMs() - start)
       };
@@ -67,6 +80,7 @@ async function checkSupabaseAuth() {
         id,
         name,
         status: 'error',
+        stage: 'reachable',
         detail: sessionRes.error.message || 'Failed to read Supabase session.',
         latencyMs: Math.round(nowMs() - start)
       };
@@ -76,10 +90,11 @@ async function checkSupabaseAuth() {
     return {
       id,
       name,
-      status: 'connected',
+      status: hasSession ? 'operational' : 'reachable',
+      stage: hasSession ? 'operational' : 'reachable',
       detail: hasSession
         ? 'Auth endpoint healthy (authenticated session active).'
-        : 'Auth endpoint healthy (no user signed in).',
+        : 'Auth endpoint reachable (no user signed in).',
       latencyMs: Math.round(nowMs() - start)
     };
   } catch (err) {
@@ -87,6 +102,7 @@ async function checkSupabaseAuth() {
       id,
       name,
       status: 'error',
+      stage: 'configured',
       detail:
         err?.name === 'AbortError'
           ? 'Supabase Auth health check timed out.'
@@ -108,6 +124,7 @@ async function checkSupabaseDatabase() {
       id,
       name,
       status: 'awaiting_credentials',
+      stage: 'configured',
       detail: 'Supabase URL or Anon Key not configured (Demo Mode active).',
       latencyMs: Math.round(nowMs() - start)
     };
@@ -115,21 +132,30 @@ async function checkSupabaseDatabase() {
 
   const client = getSupabaseClient();
   try {
-    const { error } = await client.from('profiles').select('id').limit(1);
+    const [{ error }, authenticated] = await Promise.all([
+      client.from('profiles').select('id').limit(1),
+      hasActiveSupabaseSession(client)
+    ]);
+
     if (error) {
       return {
         id,
         name,
         status: 'error',
+        stage: 'configured',
         detail: error.message || 'Database query failed.',
         latencyMs: Math.round(nowMs() - start)
       };
     }
+
     return {
       id,
       name,
-      status: 'connected',
-      detail: 'Postgres query (public.profiles) succeeded.',
+      status: authenticated ? 'operational' : 'reachable',
+      stage: authenticated ? 'operational' : 'reachable',
+      detail: authenticated
+        ? 'Postgres query (public.profiles) succeeded with authenticated session.'
+        : 'Postgres endpoint reachable (public.profiles query succeeded; sign in for user-scoped RLS).',
       latencyMs: Math.round(nowMs() - start)
     };
   } catch (err) {
@@ -137,6 +163,7 @@ async function checkSupabaseDatabase() {
       id,
       name,
       status: 'error',
+      stage: 'configured',
       detail: err?.message || 'Failed to query Supabase Postgres.',
       latencyMs: Math.round(nowMs() - start)
     };
@@ -153,6 +180,7 @@ async function checkSupabaseStorage() {
       id,
       name,
       status: 'awaiting_credentials',
+      stage: 'configured',
       detail: 'Supabase URL or Anon Key not configured (Demo Mode active).',
       latencyMs: Math.round(nowMs() - start)
     };
@@ -160,21 +188,30 @@ async function checkSupabaseStorage() {
 
   const client = getSupabaseClient();
   try {
-    const { error } = await client.storage.from('receipts').list('', { limit: 1 });
+    const [{ error }, authenticated] = await Promise.all([
+      client.storage.from('receipts').list('', { limit: 1 }),
+      hasActiveSupabaseSession(client)
+    ]);
+
     if (error) {
       return {
         id,
         name,
         status: 'error',
+        stage: 'configured',
         detail: error.message || 'Unable to access "receipts" storage bucket.',
         latencyMs: Math.round(nowMs() - start)
       };
     }
+
     return {
       id,
       name,
-      status: 'connected',
-      detail: 'Storage bucket "receipts" is reachable.',
+      status: authenticated ? 'operational' : 'reachable',
+      stage: authenticated ? 'operational' : 'reachable',
+      detail: authenticated
+        ? 'Storage bucket "receipts" operational (authenticated).'
+        : 'Storage bucket "receipts" reachable (sign in for user-folder uploads).',
       latencyMs: Math.round(nowMs() - start)
     };
   } catch (err) {
@@ -182,6 +219,7 @@ async function checkSupabaseStorage() {
       id,
       name,
       status: 'error',
+      stage: 'configured',
       detail: err?.message || 'Failed to reach Supabase Storage.',
       latencyMs: Math.round(nowMs() - start)
     };
@@ -198,17 +236,19 @@ async function checkSupabaseRealtime() {
       id,
       name,
       status: 'awaiting_credentials',
+      stage: 'configured',
       detail: 'Supabase URL or Anon Key not configured (Demo Mode active).',
       latencyMs: Math.round(nowMs() - start)
     };
   }
 
   const client = getSupabaseClient();
+  const authenticated = await hasActiveSupabaseSession(client);
   const channel = client.channel(`rupeeos-health-${Date.now()}`);
 
   return await new Promise((resolve) => {
     let settled = false;
-    const finish = async (status, detail) => {
+    const finish = async (status, stage, detail) => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
@@ -221,27 +261,125 @@ async function checkSupabaseRealtime() {
         id,
         name,
         status,
+        stage,
         detail,
         latencyMs: Math.round(nowMs() - start)
       });
     };
 
     const timer = setTimeout(() => {
-      void finish('error', 'Realtime subscription timed out after 4 seconds.');
+      void finish('error', 'configured', 'Realtime subscription timed out after 4 seconds.');
     }, 4000);
 
     try {
       channel.subscribe((status, err) => {
         if (status === 'SUBSCRIBED') {
-          void finish('connected', 'Realtime WebSocket channel subscribed.');
+          void finish(
+            authenticated ? 'operational' : 'reachable',
+            authenticated ? 'operational' : 'reachable',
+            authenticated
+              ? 'Realtime WebSocket channel subscribed (authenticated).'
+              : 'Realtime WebSocket channel reachable (unauthenticated).'
+          );
         } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
-          void finish('error', err?.message || `Realtime channel status: ${status}.`);
+          void finish(
+            'error',
+            'configured',
+            err?.message || `Realtime channel status: ${status}.`
+          );
         }
       });
     } catch (err) {
-      void finish('error', err?.message || 'Failed to subscribe to Realtime channel.');
+      void finish(
+        'error',
+        'configured',
+        err?.message || 'Failed to subscribe to Realtime channel.'
+      );
     }
   });
+}
+
+async function probeSupabaseEdgeFunction({
+  id,
+  name,
+  functionName,
+  notConfiguredDetail,
+  unauthenticatedDetail
+}) {
+  const start = nowMs();
+
+  if (!isSupabaseConfigured()) {
+    return {
+      id,
+      name,
+      status: 'awaiting_credentials',
+      stage: 'configured',
+      detail: notConfiguredDetail,
+      latencyMs: Math.round(nowMs() - start)
+    };
+  }
+
+  const client = getSupabaseClient();
+  try {
+    const { data: sessionData } = await client.auth.getSession();
+    if (!sessionData?.session) {
+      return {
+        id,
+        name,
+        status: 'awaiting_credentials',
+        stage: 'configured',
+        detail: unauthenticatedDetail,
+        latencyMs: Math.round(nowMs() - start)
+      };
+    }
+
+    const { data, error } = await client.functions.invoke(functionName, {
+      body: { probe: true }
+    });
+
+    if (error) {
+      let detail = error.message || `${functionName} Edge Function probe failed.`;
+      const statusCode = error?.context?.status;
+      try {
+        if (error.context && typeof error.context.json === 'function') {
+          const body = await error.context.json();
+          if (typeof body?.error === 'string' && body.error.trim()) {
+            detail = body.error.trim();
+          }
+        }
+      } catch {
+        // Ignore parse error.
+      }
+      const isMissingKey =
+        statusCode === 503 || detail.toUpperCase().includes('GEMINI_API_KEY');
+      return {
+        id,
+        name,
+        status: isMissingKey ? 'awaiting_credentials' : 'error',
+        stage: 'authenticated',
+        detail,
+        latencyMs: Math.round(nowMs() - start)
+      };
+    }
+
+    return {
+      id,
+      name,
+      status: 'operational',
+      stage: 'operational',
+      detail: `Edge Function ready (${data?.model || 'gemini-2.5-flash'}).`,
+      latencyMs: Math.round(nowMs() - start)
+    };
+  } catch (err) {
+    return {
+      id,
+      name,
+      status: 'error',
+      stage: 'authenticated',
+      detail: err?.message || `Failed to probe ${functionName} Edge Function.`,
+      latencyMs: Math.round(nowMs() - start)
+    };
+  }
 }
 
 async function checkAiEdgeFunction(settings) {
@@ -265,7 +403,8 @@ async function checkAiEdgeFunction(settings) {
         return {
           id,
           name,
-          status: 'connected',
+          status: 'operational',
+          stage: 'operational',
           detail: 'Custom AI insights endpoint responded OK.',
           latencyMs: Math.round(nowMs() - start)
         };
@@ -274,6 +413,7 @@ async function checkAiEdgeFunction(settings) {
         id,
         name,
         status: res.status === 503 ? 'awaiting_credentials' : 'error',
+        stage: res.status === 503 ? 'reachable' : 'configured',
         detail: `Custom AI endpoint responded with HTTP ${res.status}.`,
         latencyMs: Math.round(nowMs() - start)
       };
@@ -282,6 +422,7 @@ async function checkAiEdgeFunction(settings) {
         id,
         name,
         status: 'error',
+        stage: 'configured',
         detail:
           err?.name === 'AbortError'
             ? 'Custom AI endpoint probe timed out.'
@@ -293,73 +434,23 @@ async function checkAiEdgeFunction(settings) {
     }
   }
 
-  if (!isSupabaseConfigured()) {
-    return {
-      id,
-      name,
-      status: 'awaiting_credentials',
-      detail: 'Configure Supabase or a custom AI endpoint in Settings.',
-      latencyMs: Math.round(nowMs() - start)
-    };
-  }
+  return probeSupabaseEdgeFunction({
+    id,
+    name,
+    functionName: 'ai-insights',
+    notConfiguredDetail: 'Configure Supabase or a custom AI endpoint in Settings.',
+    unauthenticatedDetail: 'Sign in with Supabase to invoke the ai-insights Edge Function.'
+  });
+}
 
-  const client = getSupabaseClient();
-  try {
-    const { data: sessionData } = await client.auth.getSession();
-    if (!sessionData?.session) {
-      return {
-        id,
-        name,
-        status: 'awaiting_credentials',
-        detail: 'Sign in with Supabase to invoke the ai-insights Edge Function.',
-        latencyMs: Math.round(nowMs() - start)
-      };
-    }
-
-    const { data, error } = await client.functions.invoke('ai-insights', {
-      body: { probe: true }
-    });
-
-    if (error) {
-      let detail = error.message || 'ai-insights Edge Function probe failed.';
-      let statusCode = error?.context?.status;
-      try {
-        if (error.context && typeof error.context.json === 'function') {
-          const body = await error.context.json();
-          if (typeof body?.error === 'string' && body.error.trim()) {
-            detail = body.error.trim();
-          }
-        }
-      } catch {
-        // Ignore parse error.
-      }
-      const isMissingKey =
-        statusCode === 503 || detail.toUpperCase().includes('GEMINI_API_KEY');
-      return {
-        id,
-        name,
-        status: isMissingKey ? 'awaiting_credentials' : 'error',
-        detail,
-        latencyMs: Math.round(nowMs() - start)
-      };
-    }
-
-    return {
-      id,
-      name,
-      status: 'connected',
-      detail: `Edge Function ready (${data?.model || 'gemini-2.5-flash'}).`,
-      latencyMs: Math.round(nowMs() - start)
-    };
-  } catch (err) {
-    return {
-      id,
-      name,
-      status: 'error',
-      detail: err?.message || 'Failed to probe ai-insights Edge Function.',
-      latencyMs: Math.round(nowMs() - start)
-    };
-  }
+async function checkOcrEdgeFunction() {
+  return probeSupabaseEdgeFunction({
+    id: 'ocrEdgeFunction',
+    name: 'Receipt OCR (Gemini / Edge Function)',
+    functionName: 'receipt-ocr',
+    notConfiguredDetail: 'Configure Supabase in Settings to enable Receipt OCR.',
+    unauthenticatedDetail: 'Sign in with Supabase to invoke the receipt-ocr Edge Function.'
+  });
 }
 
 async function checkCurrencyApi() {
@@ -372,7 +463,8 @@ async function checkCurrencyApi() {
     return {
       id,
       name,
-      status: 'connected',
+      status: 'operational',
+      stage: 'operational',
       detail: `Live rates loaded (1 INR = $${res.rates.USD} USD, ${res.date}).`,
       latencyMs: Math.round(nowMs() - start)
     };
@@ -382,6 +474,7 @@ async function checkCurrencyApi() {
     id,
     name,
     status: 'error',
+    stage: 'configured',
     detail: res.error || 'Currency API unreachable.',
     latencyMs: Math.round(nowMs() - start)
   };
@@ -399,6 +492,7 @@ function checkN8nWebhook(settings) {
       id,
       name,
       status: 'awaiting_credentials',
+      stage: 'configured',
       detail: 'No n8n webhook URL configured in Settings.',
       latencyMs: Math.round(nowMs() - start)
     };
@@ -410,7 +504,8 @@ function checkN8nWebhook(settings) {
       return {
         id,
         name,
-        status: 'connected',
+        status: 'configured',
+        stage: 'configured',
         detail: `Configured (${parsed.origin}) — not triggered during health check.`,
         latencyMs: Math.round(nowMs() - start)
       };
@@ -423,6 +518,7 @@ function checkN8nWebhook(settings) {
     id,
     name,
     status: 'error',
+    stage: 'configured',
     detail: 'Configured n8n webhook URL is invalid.',
     latencyMs: Math.round(nowMs() - start)
   };
@@ -435,6 +531,7 @@ function checkBankAA() {
     id: 'bankAA',
     name: 'Bank Sync (RBI Account Aggregator)',
     status: 'awaiting_credentials',
+    stage: 'configured',
     detail: aaStatus.message,
     latencyMs: Math.round(nowMs() - start)
   };
@@ -453,6 +550,7 @@ function checkLocalStorage() {
         id,
         name,
         status: 'disconnected',
+        stage: 'configured',
         detail: 'LocalStorage API is not available in this environment.',
         latencyMs: Math.round(nowMs() - start)
       };
@@ -467,6 +565,7 @@ function checkLocalStorage() {
         id,
         name,
         status: 'error',
+        stage: 'configured',
         detail: 'LocalStorage read/write verification mismatch.',
         latencyMs: Math.round(nowMs() - start)
       };
@@ -475,7 +574,8 @@ function checkLocalStorage() {
     return {
       id,
       name,
-      status: 'connected',
+      status: 'operational',
+      stage: 'operational',
       detail: 'LocalStorage read/write verified.',
       latencyMs: Math.round(nowMs() - start)
     };
@@ -484,6 +584,7 @@ function checkLocalStorage() {
       id,
       name,
       status: 'error',
+      stage: 'configured',
       detail: err?.message || 'LocalStorage read/write failed.',
       latencyMs: Math.round(nowMs() - start)
     };
@@ -497,7 +598,8 @@ function checkLocalStorage() {
  *   services: Array<{
  *     id: string,
  *     name: string,
- *     status: 'connected' | 'disconnected' | 'awaiting_credentials' | 'error',
+ *     status: 'operational' | 'authenticated' | 'reachable' | 'configured' | 'awaiting_credentials' | 'disconnected' | 'error',
+ *     stage: 'configured' | 'reachable' | 'authenticated' | 'operational',
  *     detail: string,
  *     latencyMs: number
  *   }>
@@ -517,6 +619,7 @@ export async function runIntegrationHealthCheck() {
     supabaseStorage,
     supabaseRealtime,
     aiEdgeFunction,
+    ocrEdgeFunction,
     currencyApi
   ] = await Promise.all([
     checkSupabaseAuth(),
@@ -524,6 +627,7 @@ export async function runIntegrationHealthCheck() {
     checkSupabaseStorage(),
     checkSupabaseRealtime(),
     checkAiEdgeFunction(settings),
+    checkOcrEdgeFunction(),
     checkCurrencyApi()
   ]);
 
@@ -539,6 +643,7 @@ export async function runIntegrationHealthCheck() {
       supabaseStorage,
       supabaseRealtime,
       aiEdgeFunction,
+      ocrEdgeFunction,
       currencyApi,
       n8nWebhook,
       bankAA,
