@@ -18,6 +18,7 @@ import {
 } from '../components/charts.js';
 import { getNavIcon } from '../components/icons.js';
 import { showToast } from '../components/toast.js';
+import { isSupabaseConfigured } from '../services/supabaseClient.js';
 import { askRuppeeAgent } from '../services/ai/aiService.js';
 import {
   appendMessage,
@@ -78,6 +79,7 @@ export function render(container, appContext) {
   const evaluatedBudgets = evaluateBudgets(budgets, transactions, currentMonth);
 
   const userName = settings.name || 'Suryansh Dixit';
+  const isLiveCloudAi = settings?.mode === 'supabase' && isSupabaseConfigured() && Boolean(state?.user);
 
   // Ensure an active conversation exists
   let conversations = listConversations(scopeId);
@@ -129,6 +131,11 @@ export function render(container, appContext) {
             </div>
           </div>
           <div class="cluster" style="gap: var(--space-2);">
+            ${
+              isLiveCloudAi
+                ? `<span class="badge badge-safe">Live Cloud AI</span>`
+                : `<a href="#settings" class="badge badge-warning" title="Sign in with Supabase Sync to enable live Gemini/Groq">Local Mode · Sign in for Live AI</a>`
+            }
             <button type="button" class="btn btn-secondary btn-sm" id="ai-new-conv-btn">New Chat</button>
             <button type="button" class="btn btn-ghost btn-sm" id="ai-delete-conv-btn" title="Delete current conversation">Delete</button>
           </div>
@@ -431,6 +438,10 @@ export function render(container, appContext) {
         history,
         signal: activeAbortController.signal
       });
+
+      if (response.liveFallbackReason) {
+        showToast(`Live AI fallback: ${response.liveFallbackReason}`, 'warning');
+      }
 
       appendMessage(
         activeConversationId,

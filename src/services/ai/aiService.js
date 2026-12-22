@@ -292,45 +292,67 @@ export async function askRuppeeAgent({
     Boolean(state?.user);
 
   if (isSupabaseMode) {
+    let liveFallbackReason = '';
     try {
       const client = getSupabaseClient();
-      const { data, error } = await client.functions.invoke('financial-agent', {
-        body: {
-          question,
-          context,
-          history,
-          policy,
-          tools: TOOL_DECLARATIONS
-        },
-        signal
-      });
+      const { data: sessionData } = await client.auth.getSession();
+      const accessToken = sessionData?.session?.access_token;
 
-      if (!error && data && typeof data.answer === 'string' && data.answer.trim()) {
-        let toolProposal = null;
-        if (data.toolCall && isWriteTool(data.toolCall.name)) {
-          const prepared = prepareWriteProposal(data.toolCall.name, data.toolCall.args, state);
-          if (prepared.valid) {
-            toolProposal = prepared;
+      if (!accessToken) {
+        liveFallbackReason = 'No active Supabase session token.';
+      } else {
+        const { data, error } = await client.functions.invoke('financial-agent', {
+          body: {
+            question,
+            context,
+            history,
+            policy,
+            tools: TOOL_DECLARATIONS
+          },
+          headers: {
+            Authorization: `Bearer ${accessToken}`
           }
+        });
+
+        if (signal?.aborted) {
+          throw new DOMException('Aborted', 'AbortError');
         }
 
-        return {
-          answer: data.answer.trim(),
-          provider: data.provider || policy.primaryProvider,
-          model: data.model || policy.geminiModel,
-          fallbackUsed: Boolean(data.fallbackUsed),
-          latencyMs: data.latencyMs ?? null,
-          tokenUsage: data.tokenUsage ?? null,
-          chartType: data.chartType || null,
-          toolProposal
-        };
+        if (!error && data && typeof data.answer === 'string' && data.answer.trim()) {
+          let toolProposal = null;
+          if (data.toolCall && isWriteTool(data.toolCall.name)) {
+            const prepared = prepareWriteProposal(data.toolCall.name, data.toolCall.args, state);
+            if (prepared.valid) {
+              toolProposal = prepared;
+            }
+          }
+
+          return {
+            answer: data.answer.trim(),
+            provider: data.provider || policy.primaryProvider,
+            model: data.model || policy.geminiModel,
+            fallbackUsed: Boolean(data.fallbackUsed),
+            latencyMs: data.latencyMs ?? null,
+            tokenUsage: data.tokenUsage ?? null,
+            chartType: data.chartType || null,
+            toolProposal
+          };
+        }
+
+        liveFallbackReason = error?.message || data?.error || 'Live AI service returned an empty response.';
       }
     } catch (err) {
       if (err?.name === 'AbortError') {
         throw err;
       }
-      // Graceful fallback to deterministic local engine if Edge Function is not yet deployed
+      liveFallbackReason = err?.message || 'Could not reach live AI Edge Function.';
     }
+
+    const localRes = runLocalFinancialEngine(question, state, context);
+    return {
+      ...localRes,
+      liveFallbackReason
+    };
   }
 
   return runLocalFinancialEngine(question, state, context);
