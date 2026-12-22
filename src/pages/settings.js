@@ -24,6 +24,10 @@ import { confirmAction, openModal } from '../components/modal.js';
 import { showToast } from '../components/toast.js';
 import { downloadTextFile, openCsvImportModal } from './transactions.js';
 import { getNavIcon } from '../components/icons.js';
+import { GEMINI_MODELS } from '../services/ai/geminiProvider.js';
+import { GROQ_MODELS } from '../services/ai/groqProvider.js';
+import { normalizeAiPolicy } from '../services/ai/providerRouter.js';
+import { probeFinancialAgent } from '../services/ai/aiService.js';
 
 /**
  * Opens the Supabase Sign In / Sign Up modal.
@@ -441,6 +445,67 @@ export function render(container, appContext) {
       </section>
     </div>
 
+    <section class="card glass-card" aria-label="Ruppee Agent AI provider settings">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title cluster" style="gap: var(--space-2);">
+            <span style="color: var(--accent-primary);" aria-hidden="true">${getNavIcon('assistant', 18)}</span>
+            <span>Ruppee Agent — AI Provider Configuration</span>
+          </h2>
+          <p class="card-subtitle">Primary: Google Gemini · Secondary / Fallback: Groq (credentials stored strictly server-side)</p>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" id="set-probe-ai-btn">Check Provider Status</button>
+      </div>
+      <div class="card-body stack" style="gap: var(--space-4);">
+        <form id="settings-ai-provider-form" class="form-grid" novalidate>
+          <div class="form-group">
+            <label for="set-gemini-model">Primary Gemini Model</label>
+            <select id="set-gemini-model" name="geminiModel">
+              ${GEMINI_MODELS.map(
+                (m) =>
+                  `<option value="${escapeHtml(m.id)}" ${(normalizeAiPolicy(settings.aiConfig).geminiModel === m.id) ? 'selected' : ''}>${escapeHtml(m.label)} (${escapeHtml(m.id)})</option>`
+              ).join('')}
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="set-routing-mode">Routing Policy</label>
+            <select id="set-routing-mode" name="routingMode">
+              <option value="gemini-primary" ${normalizeAiPolicy(settings.aiConfig).routingMode === 'gemini-primary' ? 'selected' : ''}>Gemini Primary (Recommended)</option>
+              <option value="fast-groq-lightweight" ${normalizeAiPolicy(settings.aiConfig).routingMode === 'fast-groq-lightweight' ? 'selected' : ''}>Fast Groq for Lightweight Queries</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="set-groq-model">Secondary Groq Model</label>
+            <select id="set-groq-model" name="groqModel">
+              ${GROQ_MODELS.map(
+                (m) =>
+                  `<option value="${escapeHtml(m.id)}" ${(normalizeAiPolicy(settings.aiConfig).groqModel === m.id) ? 'selected' : ''}>${escapeHtml(m.label)} (${escapeHtml(m.id)})</option>`
+              ).join('')}
+            </select>
+          </div>
+
+          <div class="form-group" style="justify-content: flex-end;">
+            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: var(--text-sm); color: var(--text-primary);">
+              <input id="set-groq-enabled" name="groqEnabled" type="checkbox" ${normalizeAiPolicy(settings.aiConfig).groqEnabled ? 'checked' : ''} style="width: 16px; height: 16px;" />
+              <span>Enable Groq secondary provider</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: var(--text-sm); color: var(--text-primary); margin-top: 6px;">
+              <input id="set-fallback-enabled" name="fallbackEnabled" type="checkbox" ${normalizeAiPolicy(settings.aiConfig).fallbackEnabled ? 'checked' : ''} style="width: 16px; height: 16px;" />
+              <span>Allow safe fallback on provider failure</span>
+            </label>
+          </div>
+
+          <div class="form-group--full toolbar">
+            <span class="form-hint">API keys (GEMINI_API_KEY, GROQ_API_KEY) are never exposed to the browser.</span>
+            <button type="submit" class="btn btn-primary btn-sm" id="set-ai-provider-save-btn">Save AI Policy</button>
+          </div>
+        </form>
+        <div id="set-ai-probe-result" aria-live="polite"></div>
+      </div>
+    </section>
+
     <section class="card glass-card" aria-label="Optional AI and n8n integrations">
       <div class="card-header">
         <div>
@@ -821,5 +886,57 @@ export function render(container, appContext) {
       healthBtn.disabled = false;
       healthBtn.innerHTML = `${getNavIcon('refresh', 15)}<span>Run Live Health Check</span>`;
     }
+  });
+
+  const aiProviderForm = container.querySelector('#settings-ai-provider-form');
+  aiProviderForm?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const saveBtn = container.querySelector('#set-ai-provider-save-btn');
+    const fd = new FormData(aiProviderForm);
+    const nextAiConfig = normalizeAiPolicy({
+      primaryProvider: 'gemini',
+      geminiModel: String(fd.get('geminiModel') || 'gemini-3.8-flash'),
+      groqModel: String(fd.get('groqModel') || 'openai/gpt-oss-120b'),
+      groqEnabled: Boolean(container.querySelector('#set-groq-enabled')?.checked),
+      fallbackEnabled: Boolean(container.querySelector('#set-fallback-enabled')?.checked),
+      routingMode: String(fd.get('routingMode') || 'gemini-primary')
+    });
+
+    try {
+      if (saveBtn) saveBtn.disabled = true;
+      await saveSettings({ aiConfig: nextAiConfig });
+      showToast('Ruppee Agent provider policy saved', 'success');
+      await refresh();
+    } catch (err) {
+      if (saveBtn) saveBtn.disabled = false;
+      showToast(err?.message || 'Failed to save AI policy', 'error');
+    }
+  });
+
+  const probeAiBtn = container.querySelector('#set-probe-ai-btn');
+  const probeAiBox = container.querySelector('#set-ai-probe-result');
+  probeAiBtn?.addEventListener('click', async () => {
+    if (!probeAiBox) return;
+    probeAiBtn.disabled = true;
+    probeAiBtn.textContent = 'Probing...';
+    const res = await probeFinancialAgent();
+    probeAiBtn.disabled = false;
+    probeAiBtn.textContent = 'Check Provider Status';
+
+    if (!res.available) {
+      probeAiBox.innerHTML = `<div class="alert-banner alert-banner--warning">${escapeHtml(res.reason)}</div>`;
+      return;
+    }
+
+    const gemStatus = res.providers?.gemini?.configured ? 'Configured' : 'Awaiting Secret';
+    const groqStatus = res.providers?.groq?.configured ? 'Configured' : 'Awaiting Secret';
+    probeAiBox.innerHTML = `
+      <div class="alert-banner alert-banner--success">
+        <div>
+          <strong>financial-agent Edge Function Online:</strong>
+          Gemini (${escapeHtml(gemStatus)}) · Groq (${escapeHtml(groqStatus)})
+        </div>
+      </div>
+    `;
   });
 }

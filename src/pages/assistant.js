@@ -8,149 +8,66 @@ import {
 import {
   escapeHtml,
   formatCompactINR,
-  formatDate,
   formatINR,
   formatMonthLabel,
   getCurrentMonth
 } from '../utils/formatters.js';
 import {
-  fetchRemoteInsights,
-  generateLocalInsights
-} from '../services/insightsService.js';
-import {
   renderCategoryDoughnut,
   renderMonthlyBarChart
 } from '../components/charts.js';
 import { getNavIcon } from '../components/icons.js';
+import { showToast } from '../components/toast.js';
+import { askRuppeeAgent } from '../services/ai/aiService.js';
+import {
+  appendMessage,
+  clearConversations,
+  createConversation,
+  deleteConversation,
+  getConversation,
+  listConversations,
+  toProviderHistory,
+  updateMessageActionStatus
+} from '../services/ai/conversationService.js';
+import { executeApprovedWriteTool } from '../services/ai/toolRegistry.js';
 
 const SUGGESTED_PROMPTS = [
-  'Where did I spend the most this month?',
-  'Compare my income vs expenses',
-  'How are my budgets looking?',
-  'Show my savings rate & top 3 expenses'
+  'How much did I spend this month?',
+  'Compare this month with last month.',
+  'Where am I overspending?',
+  'Find my biggest transactions.',
+  'Suggest a realistic food budget.',
+  'Analyse my financial health.'
 ];
 
-let conversationHistory = [];
+let activeConversationId = null;
+let activeAbortController = null;
 let inlineChartCounter = 0;
 
-function buildAssistantReply(query, context) {
-  const {
-    transactions,
-    categories,
-    budgets,
-    settings,
-    currentMonth,
-    monthLabel,
-    monthTotals,
-    allTimeTotals,
-    categoryBreakdown,
-    monthlyTrend,
-    evaluatedBudgets,
-    insights
-  } = context;
+function getScopeId(state) {
+  return state?.user?.id || 'demo';
+}
 
-  const q = String(query || '').toLowerCase();
-
-  if (transactions.length === 0) {
-    return {
-      text: `You do not have any transactions recorded yet. Add an income or expense entry to unlock spending breakdowns, budget tracking, and cashflow analysis.`,
-      chart: null
-    };
-  }
-
-  if (q.includes('budget') || q.includes('limit') || q.includes('overspend')) {
-    if (evaluatedBudgets.length === 0) {
-      return {
-        text: `No budgets are configured for ${monthLabel}. You can set category limits on the Budgets page to track spending thresholds.`,
-        chart: null
-      };
-    }
-    const lines = evaluatedBudgets.slice(0, 5).map((b) => {
-      const state = b.status === 'exceeded' ? 'Exceeded' : b.status === 'warning' ? 'Approaching limit' : 'On track';
-      return `• ${b.category}: ${formatINR(b.spent)} / ${formatINR(b.limit)} (${b.percentage}% — ${state})`;
-    });
-    return {
-      text: `Budget status for ${monthLabel}:\n${lines.join('\n')}`,
-      chart: null
-    };
-  }
-
-  if (q.includes('income') || q.includes('cashflow') || q.includes('trend') || q.includes('compare')) {
-    const netText = monthTotals.balance >= 0 ? `a surplus of ${formatINR(monthTotals.balance)}` : `a deficit of ${formatINR(Math.abs(monthTotals.balance))}`;
-    return {
-      text: `In ${monthLabel}, your income is ${formatINR(monthTotals.income)} and expenses are ${formatINR(monthTotals.expense)}, resulting in ${netText} (${monthTotals.savingsRate}% savings rate). Here is your 6-month cashflow comparison:`,
-      chart: {
-        type: 'bar',
-        data: monthlyTrend
-      }
-    };
-  }
-
-  if (q.includes('saving') || q.includes('top 3') || q.includes('largest') || q.includes('biggest')) {
-    const topExpenses = filterTransactions(transactions, { month: currentMonth, type: 'expense', sortBy: 'amount-desc' }).slice(0, 3);
-    const goalText = settings.monthlySavingsGoal
-      ? `Your monthly savings goal is ${formatINR(settings.monthlySavingsGoal)} (current net: ${formatINR(monthTotals.balance)}).`
-      : `Your current monthly savings rate is ${monthTotals.savingsRate}%.`;
-
-    if (topExpenses.length === 0) {
-      return {
-        text: `${goalText} No expenses have been logged in ${monthLabel} yet.`,
-        chart: null
-      };
-    }
-
-    const topLines = topExpenses.map(
-      (tx, i) => `${i + 1}. ${tx.title} (${tx.category}) — ${formatINR(tx.amount)} on ${formatDate(tx.date)}`
-    );
-    return {
-      text: `${goalText}\n\nTop ${topExpenses.length} expenses in ${monthLabel}:\n${topLines.join('\n')}`,
-      chart: null
-    };
-  }
-
-  if (q.includes('spend') || q.includes('category') || q.includes('most') || q.includes('breakdown') || q.includes('where')) {
-    if (categoryBreakdown.length === 0) {
-      return {
-        text: `No expenses are recorded for ${monthLabel} yet. All-time net balance stands at ${formatINR(allTimeTotals.balance)}.`,
-        chart: null
-      };
-    }
-    const top = categoryBreakdown[0];
-    const runnerUp = categoryBreakdown[1];
-    const summary = runnerUp
-      ? `Your highest spending category in ${monthLabel} is ${top.category} at ${formatINR(top.total)} (${top.percentage}% of expenses), followed by ${runnerUp.category} at ${formatINR(runnerUp.total)} (${runnerUp.percentage}%).`
-      : `Your spending in ${monthLabel} is concentrated in ${top.category} at ${formatINR(top.total)} (${top.percentage}%).`;
-
-    return {
-      text: summary,
-      chart: {
-        type: 'doughnut',
-        data: categoryBreakdown,
-        categories
-      }
-    };
-  }
-
-  // General financial summary fallback using real data + local insights
-  const primaryInsight = insights[0]?.message || `Total balance across all entries is ${formatINR(allTimeTotals.balance)}.`;
-  return {
-    text: `Here is your ${monthLabel} snapshot: Income ${formatINR(monthTotals.income)}, Expenses ${formatINR(monthTotals.expense)}, Net ${formatINR(monthTotals.balance)} (${monthTotals.savingsRate}% saved).\n\n${primaryInsight}`,
-    chart: null
-  };
+function formatMessageHtml(raw) {
+  return escapeHtml(String(raw || ''))
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\n/g, '<br>');
 }
 
 /**
- * Renders the Finwise-inspired RupeeOS AI Assistant page.
+ * Renders the Ruppee Agent AI Assistant page.
+ * Uses the exact approved Light & Dark RupeeOS design system.
  * @param {HTMLElement} container
  * @param {{ state: object, navigate: Function, refresh: Function }} appContext
  */
 export function render(container, appContext) {
-  const { state, navigate } = appContext;
+  const { state, navigate, refresh } = appContext;
   const transactions = state.transactions || [];
   const categories = state.categories || [];
   const budgets = state.budgets || [];
   const settings = state.settings || {};
 
+  const scopeId = getScopeId(state);
   const currentMonth = getCurrentMonth();
   const monthLabel = formatMonthLabel(currentMonth);
   const monthTx = filterTransactions(transactions, { month: currentMonth });
@@ -159,32 +76,28 @@ export function render(container, appContext) {
   const categoryBreakdown = groupByCategory(monthTx, 'expense');
   const monthlyTrend = getMonthlyTrend(transactions, 6, currentMonth);
   const evaluatedBudgets = evaluateBudgets(budgets, transactions, currentMonth);
-  const insights = generateLocalInsights(transactions, budgets, settings, currentMonth);
 
   const userName = settings.name || 'Suryansh Dixit';
 
-  if (conversationHistory.length === 0) {
-    conversationHistory.push({
-      role: 'ai',
-      text: `Hello ${userName}. I have analyzed your ${monthLabel} ledger (${monthTx.length} transactions this month, ${formatINR(allTimeTotals.balance)} net balance). Ask me about your spending breakdown, budgets, or cashflow trends.`,
-      chart: null
-    });
+  // Ensure an active conversation exists
+  let conversations = listConversations(scopeId);
+  if (!activeConversationId || !getConversation(activeConversationId, scopeId)) {
+    if (conversations.length > 0) {
+      activeConversationId = conversations[0].id;
+    } else {
+      const created = createConversation(scopeId, 'New Conversation');
+      appendMessage(
+        created.id,
+        {
+          role: 'assistant',
+          content: `Hello ${userName}. I am Ruppee Agent, grounded in your ${monthLabel} ledger (${monthTx.length} transactions this month, ${formatINR(allTimeTotals.balance)} net balance). Ask me about your spending, budgets, comparisons, or ask me to log a transaction.`
+        },
+        scopeId
+      );
+      activeConversationId = created.id;
+      conversations = listConversations(scopeId);
+    }
   }
-
-  const contextData = {
-    transactions,
-    categories,
-    budgets,
-    settings,
-    currentMonth,
-    monthLabel,
-    monthTotals,
-    allTimeTotals,
-    categoryBreakdown,
-    monthlyTrend,
-    evaluatedBudgets,
-    insights
-  };
 
   const safeCount = evaluatedBudgets.filter((b) => b.status === 'safe').length;
   const warnCount = evaluatedBudgets.filter((b) => b.status === 'warning').length;
@@ -206,17 +119,22 @@ export function render(container, appContext) {
 
   container.innerHTML = `
     <div class="assistant-layout stagger-grid">
-      <section class="glass-card assistant-workspace" aria-label="AI Financial Assistant workspace">
-        <div class="card-header" style="border-block-end: 1px solid var(--border-hairline); padding-block-end: var(--space-4);">
+      <section class="glass-card assistant-workspace" aria-label="Ruppee Agent workspace">
+        <div class="card-header" style="border-block-end: 1px solid var(--border-hairline); padding-block-end: var(--space-3);">
           <div class="cluster" style="gap: var(--space-3);">
             <span class="kpi-icon" aria-hidden="true">${getNavIcon('assistant', 18)}</span>
             <div>
-              <h2 class="card-title">RupeeOS Assistant</h2>
-              <p class="card-subtitle">Grounded in your ${escapeHtml(monthLabel)} ledger · Zero invented figures</p>
+              <h2 class="card-title">Ruppee Agent</h2>
+              <p class="card-subtitle">Context-aware financial intelligence · ${escapeHtml(monthLabel)}</p>
             </div>
           </div>
-          <button type="button" class="btn btn-secondary btn-sm" id="ai-clear-btn">New Session</button>
+          <div class="cluster" style="gap: var(--space-2);">
+            <button type="button" class="btn btn-secondary btn-sm" id="ai-new-conv-btn">New Chat</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="ai-delete-conv-btn" title="Delete current conversation">Delete</button>
+          </div>
         </div>
+
+        <div class="assistant-conv-bar" id="ai-conv-bar" aria-label="Conversation history"></div>
 
         <div id="ai-messages" class="assistant-messages" aria-live="polite"></div>
 
@@ -227,15 +145,16 @@ export function render(container, appContext) {
         </div>
 
         <form id="ai-composer-form" class="assistant-composer">
-          <label for="ai-input" class="visually-hidden">Ask a financial question</label>
+          <label for="ai-input" class="visually-hidden">Ask Ruppee Agent</label>
           <input
             id="ai-input"
             type="text"
             class="input"
-            placeholder="Ask about spending, budgets, savings rate, or monthly trends..."
+            placeholder="Ask Ruppee Agent about spending, budgets, or say 'add expense 250 for coffee in Food'..."
             autocomplete="off"
             style="flex: 1;"
           />
+          <button type="button" class="btn btn-secondary" id="ai-stop-btn" hidden>Stop</button>
           <button type="submit" class="btn btn-primary" id="ai-send-btn">
             ${getNavIcon('send', 15)}
             <span>Ask</span>
@@ -244,7 +163,7 @@ export function render(container, appContext) {
       </section>
 
       <aside class="stack" aria-label="Financial health and overview">
-        <section class="card">
+        <section class="glass-card">
           <div class="card-header">
             <div>
               <h2 class="card-title">Financial Health</h2>
@@ -281,7 +200,7 @@ export function render(container, appContext) {
           </div>
         </section>
 
-        <section class="glass-panel" style="border-radius: var(--radius-xl); padding: var(--space-5);">
+        <section class="glass-panel" style="padding: var(--space-5);">
           <div class="toolbar" style="margin-block-end: var(--space-3);">
             <h2 class="card-title">Top Spending Categories</h2>
             <a href="#reports" class="btn btn-ghost btn-sm">Reports</a>
@@ -307,13 +226,13 @@ export function render(container, appContext) {
           }
         </section>
 
-        <section class="card">
+        <section class="glass-card">
           <div class="card-body stack" style="gap: var(--space-2); padding-block: var(--space-4);">
             <span style="font-size: var(--text-xs); font-weight: var(--font-semibold); color: var(--text-secondary); text-transform: uppercase; letter-spacing: var(--tracking-wide);">Quick Navigation</span>
             <div class="cluster" style="gap: var(--space-2);">
               <a href="#transactions" class="btn btn-secondary btn-sm">Transactions</a>
               <a href="#budgets" class="btn btn-secondary btn-sm">Budgets</a>
-              <a href="#reports" class="btn btn-secondary btn-sm">Reports</a>
+              <a href="#settings" class="btn btn-secondary btn-sm">AI Settings</a>
             </div>
           </div>
         </section>
@@ -321,41 +240,167 @@ export function render(container, appContext) {
     </div>
   `;
 
+  const convBarEl = container.querySelector('#ai-conv-bar');
   const messagesEl = container.querySelector('#ai-messages');
   const formEl = container.querySelector('#ai-composer-form');
   const inputEl = container.querySelector('#ai-input');
+  const sendBtn = container.querySelector('#ai-send-btn');
+  const stopBtn = container.querySelector('#ai-stop-btn');
+
+  function renderConversationBar() {
+    if (!convBarEl) return;
+    const list = listConversations(scopeId);
+    convBarEl.innerHTML = list
+      .slice(0, 6)
+      .map((c) => {
+        const isActive = c.id === activeConversationId;
+        return `<button type="button" class="assistant-chip ${isActive ? 'active' : ''}" data-conv-id="${escapeHtml(c.id)}">${escapeHtml(c.title)}</button>`;
+      })
+      .join('');
+
+    convBarEl.querySelectorAll('[data-conv-id]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeConversationId = btn.getAttribute('data-conv-id');
+        renderConversationBar();
+        renderMessages();
+      });
+    });
+  }
 
   function renderMessages() {
     if (!messagesEl) return;
+    const conv = getConversation(activeConversationId, scopeId);
+    const msgs = conv?.messages || [];
     messagesEl.innerHTML = '';
 
-    for (const msg of conversationHistory) {
+    for (const msg of msgs) {
       const wrapper = document.createElement('div');
       wrapper.className = `assistant-msg ${msg.role === 'user' ? 'assistant-msg--user' : 'assistant-msg--ai'}`;
 
       const bubble = document.createElement('div');
       bubble.className = 'assistant-bubble';
-      bubble.innerHTML = escapeHtml(msg.text).replace(/\n/g, '<br>');
+      bubble.innerHTML = formatMessageHtml(msg.content);
       wrapper.appendChild(bubble);
+
+      if (msg.role === 'assistant') {
+        const metaRow = document.createElement('div');
+        metaRow.className = 'assistant-msg-actions';
+
+        if (msg.fallbackUsed) {
+          const note = document.createElement('span');
+          note.className = 'badge badge-neutral';
+          note.textContent = 'Backup response mode used';
+          metaRow.appendChild(note);
+        }
+
+        const copyBtn = document.createElement('button');
+        copyBtn.type = 'button';
+        copyBtn.className = 'btn btn-ghost btn-sm';
+        copyBtn.style.minBlockSize = '24px';
+        copyBtn.style.padding = '0 8px';
+        copyBtn.textContent = 'Copy';
+        copyBtn.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(msg.content);
+            showToast('Response copied', 'success');
+          } catch {
+            showToast('Could not copy to clipboard', 'error');
+          }
+        });
+        metaRow.appendChild(copyBtn);
+
+        const retryBtn = document.createElement('button');
+        retryBtn.type = 'button';
+        retryBtn.className = 'btn btn-ghost btn-sm';
+        retryBtn.style.minBlockSize = '24px';
+        retryBtn.style.padding = '0 8px';
+        retryBtn.textContent = 'Retry';
+        retryBtn.addEventListener('click', () => {
+          const idx = msgs.indexOf(msg);
+          const prevUser = msgs.slice(0, idx).reverse().find((m) => m.role === 'user');
+          if (prevUser) {
+            handleSend(prevUser.content);
+          }
+        });
+        metaRow.appendChild(retryBtn);
+
+        wrapper.appendChild(metaRow);
+      }
+
+      if (msg.pendingAction && msg.pendingAction.valid) {
+        const card = document.createElement('div');
+        card.className = 'action-confirm-card';
+        const status = msg.actionStatus || 'pending';
+        card.innerHTML = `
+          <div style="font-size: var(--text-xs); font-weight: var(--font-semibold); color: var(--text-secondary); text-transform: uppercase;">
+            Action Confirmation Required
+          </div>
+          <div style="font-size: var(--text-sm); color: var(--text-primary); margin-block: 4px 10px;">
+            ${escapeHtml(msg.pendingAction.summary)}
+          </div>
+          ${
+            status === 'pending'
+              ? `
+                <div class="cluster" style="gap: var(--space-2);">
+                  <button type="button" class="btn btn-primary btn-sm" data-approve-msg="${escapeHtml(msg.id)}">Approve &amp; Save</button>
+                  <button type="button" class="btn btn-secondary btn-sm" data-cancel-msg="${escapeHtml(msg.id)}">Cancel</button>
+                </div>
+              `
+              : `<span class="badge ${status === 'approved' ? 'badge-safe' : 'badge-neutral'}">${status === 'approved' ? 'Executed' : 'Cancelled'}</span>`
+          }
+        `;
+        wrapper.appendChild(card);
+      }
 
       if (msg.chart) {
         inlineChartCounter += 1;
         const chartId = `ai-inline-chart-${inlineChartCounter}`;
         const chartBox = document.createElement('div');
         chartBox.className = 'assistant-chart-box';
-        chartBox.innerHTML = `<canvas id="${chartId}" aria-label="Assistant financial chart"></canvas>`;
+        chartBox.innerHTML = `<canvas id="${chartId}" aria-label="Ruppee Agent financial chart"></canvas>`;
         wrapper.appendChild(chartBox);
         messagesEl.appendChild(wrapper);
 
-        if (msg.chart.type === 'doughnut') {
-          renderCategoryDoughnut(chartId, msg.chart.data, msg.chart.categories || [], { showLegend: true });
-        } else if (msg.chart.type === 'bar') {
-          renderMonthlyBarChart(chartId, msg.chart.data);
+        if (msg.chart === 'doughnut') {
+          renderCategoryDoughnut(chartId, categoryBreakdown, categories, { showLegend: true });
+        } else if (msg.chart === 'bar') {
+          renderMonthlyBarChart(chartId, monthlyTrend, { legendPosition: 'top' });
         }
       } else {
         messagesEl.appendChild(wrapper);
       }
     }
+
+    messagesEl.querySelectorAll('[data-approve-msg]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const msgId = btn.getAttribute('data-approve-msg');
+        const target = msgs.find((m) => m.id === msgId);
+        if (!target?.pendingAction) return;
+        try {
+          btn.disabled = true;
+          const result = await executeApprovedWriteTool(target.pendingAction);
+          updateMessageActionStatus(activeConversationId, msgId, 'approved', result.message);
+          appendMessage(
+            activeConversationId,
+            { role: 'assistant', content: result.message },
+            scopeId
+          );
+          showToast(result.message, 'success');
+          await refresh();
+        } catch (err) {
+          btn.disabled = false;
+          showToast(err?.message || 'Failed to execute action', 'error');
+        }
+      });
+    });
+
+    messagesEl.querySelectorAll('[data-cancel-msg]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const msgId = btn.getAttribute('data-cancel-msg');
+        updateMessageActionStatus(activeConversationId, msgId, 'cancelled', 'Cancelled by user');
+        renderMessages();
+      });
+    });
 
     messagesEl.scrollTop = messagesEl.scrollHeight;
   }
@@ -364,33 +409,58 @@ export function render(container, appContext) {
     const text = String(rawText || '').trim();
     if (!text) return;
 
-    conversationHistory.push({ role: 'user', text, chart: null });
-    const reply = buildAssistantReply(text, contextData);
-    conversationHistory.push({ role: 'ai', text: reply.text, chart: reply.chart });
-
-    if (settings.aiEndpoint) {
-      const remote = await fetchRemoteInsights(
-        {
-          question: text,
-          month: currentMonth,
-          totals: monthTotals,
-          topCategories: categoryBreakdown.slice(0, 5),
-          budgets: evaluatedBudgets
-        },
-        settings.aiEndpoint
-      );
-      if (!remote.error && remote.insights?.length > 0) {
-        conversationHistory.push({
-          role: 'ai',
-          text: remote.insights.join('\n'),
-          chart: null
-        });
-      }
-    }
-
+    appendMessage(activeConversationId, { role: 'user', content: text }, scopeId);
+    renderConversationBar();
     renderMessages();
+
+    if (activeAbortController) {
+      activeAbortController.abort();
+    }
+    activeAbortController = new AbortController();
+
+    sendBtn.disabled = true;
+    stopBtn.hidden = false;
+
+    const conv = getConversation(activeConversationId, scopeId);
+    const history = toProviderHistory(conv?.messages || []);
+
+    try {
+      const response = await askRuppeeAgent({
+        question: text,
+        state,
+        history,
+        signal: activeAbortController.signal
+      });
+
+      appendMessage(
+        activeConversationId,
+        {
+          role: 'assistant',
+          content: response.answer,
+          provider: response.provider,
+          model: response.model,
+          fallbackUsed: response.fallbackUsed,
+          latencyMs: response.latencyMs,
+          chart: response.chartType || null,
+          pendingAction: response.toolProposal || null
+        },
+        scopeId
+      );
+      renderMessages();
+    } catch (err) {
+      if (err?.name === 'AbortError') {
+        showToast('Request cancelled', 'info');
+      } else {
+        showToast(err?.message || 'Ruppee Agent could not complete that request', 'error');
+      }
+    } finally {
+      activeAbortController = null;
+      sendBtn.disabled = false;
+      stopBtn.hidden = true;
+    }
   }
 
+  renderConversationBar();
   renderMessages();
 
   formEl?.addEventListener('submit', async (e) => {
@@ -401,6 +471,12 @@ export function render(container, appContext) {
     await handleSend(val);
   });
 
+  stopBtn?.addEventListener('click', () => {
+    if (activeAbortController) {
+      activeAbortController.abort();
+    }
+  });
+
   container.querySelectorAll('[data-ai-prompt]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const prompt = btn.getAttribute('data-ai-prompt');
@@ -408,15 +484,35 @@ export function render(container, appContext) {
     });
   });
 
-  container.querySelector('#ai-clear-btn')?.addEventListener('click', () => {
-    conversationHistory = [
+  container.querySelector('#ai-new-conv-btn')?.addEventListener('click', () => {
+    const created = createConversation(scopeId, 'New Conversation');
+    appendMessage(
+      created.id,
       {
-        role: 'ai',
-        text: `Started a fresh session for ${monthLabel}. Ask me about your spending, budgets, or cashflow.`,
-        chart: null
-      }
-    ];
+        role: 'assistant',
+        content: `Started a fresh conversation for ${monthLabel}. Ask me anything about your RupeeOS ledger.`
+      },
+      scopeId
+    );
+    activeConversationId = created.id;
+    renderConversationBar();
     renderMessages();
+  });
+
+  container.querySelector('#ai-delete-conv-btn')?.addEventListener('click', () => {
+    if (listConversations(scopeId).length <= 1) {
+      clearConversations(scopeId);
+      activeConversationId = null;
+      render(container, appContext);
+      showToast('Conversation cleared', 'info');
+      return;
+    }
+    deleteConversation(activeConversationId, scopeId);
+    const remaining = listConversations(scopeId);
+    activeConversationId = remaining[0]?.id || null;
+    renderConversationBar();
+    renderMessages();
+    showToast('Conversation deleted', 'info');
   });
 
   container.querySelectorAll('a[href^="#"]').forEach((link) => {

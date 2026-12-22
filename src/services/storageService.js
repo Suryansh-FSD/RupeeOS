@@ -15,7 +15,15 @@ const DEFAULT_SETTINGS = {
   monthlySavingsGoal: 5000,
   aiEndpoint: '',
   n8nWebhookUrl: '',
-  mode: 'demo'
+  mode: 'demo',
+  aiConfig: {
+    primaryProvider: 'gemini',
+    geminiModel: 'gemini-3.8-flash',
+    groqEnabled: false,
+    groqModel: 'openai/gpt-oss-120b',
+    fallbackEnabled: true,
+    routingMode: 'gemini-primary'
+  }
 };
 
 export const DEFAULT_CATEGORIES = [
