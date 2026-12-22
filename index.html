@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="RupeeOS — Personal Expense Tracker for Indian Rupees. Track income, expenses, monthly budgets, categories, and financial insights."
+    />
+    <meta name="theme-color" content="#080D19" />
+    <title>RupeeOS — Take Control of Every Rupee</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/src/styles/tokens.css" />
+    <link rel="stylesheet" href="/src/styles/main.css" />
+    <link rel="stylesheet" href="/src/styles/motion.css" />
+  </head>
+  <body>
+    <div id="app-loader" class="loading-screen" aria-hidden="true">
+      <div class="loading-screen__logo">
+        <span class="loading-screen__orbit"></span>
+        <span class="loading-screen__mark">₹</span>
+      </div>
+      <div style="font-weight: 700; font-size: 1.125rem; letter-spacing: -0.02em; color: var(--text-primary, #F7FAFC);">
+        RupeeOS
+      </div>
+    </div>
+    <div id="app"></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

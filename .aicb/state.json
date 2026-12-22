@@ -1,0 +1,458 @@
+{
+  "version": 1,
+  "thoughts": [],
+  "pinnedFiles": [
+    {
+      "path": "/Users/suryanshdixit/Desktop/Rupee OS/docs/ARCHITECTURE.md",
+      "pinnedBy": "auto:spec",
+      "note": "Architecture spec (docs)",
+      "pinnedAt": 1797917951385,
+      "auto": "spec",
+      "role": "spec"
+    },
+    {
+      "path": "/Users/suryanshdixit/Desktop/Rupee OS/README.md",
+      "pinnedBy": "auto:spec",
+      "note": "Project README",
+      "pinnedAt": 1797917951385,
+      "auto": "spec",
+      "role": "spec"
+    },
+    {
+      "path": "/Users/suryanshdixit/Desktop/Rupee OS/supabase/README.md",
+      "pinnedBy": "auto:spec",
+      "note": "Project README (supabase)",
+      "pinnedAt": 1797917951385,
+      "auto": "spec",
+      "role": "spec"
+    },
+    {
+      "path": "/Users/suryanshdixit/Desktop/Rupee OS/index.html",
+      "pinnedBy": "auto:editor",
+      "pinnedAt": 1797916998433,
+      "auto": "dwell",
+      "expiresAt": 1797920598432
+    }
+  ],
+  "skills": [
+    {
+      "id": "global:claude-skill.tinyfish-authenticated",
+      "name": "tinyfish-authenticated",
+      "description": "Automate websites the user is logged into, using TinyFish Browser Context Profiles and Vault credentials. Use when a task needs a signed-in session — internal dashboards, SaaS apps, admin panels, account pages — or when a run hits a login wall, or when the user mentions a saved profile.",
+      "status": "ASK",
+      "source": "auto",
+      "sourceUri": "/Users/suryanshdixit/.claude/skills/tinyfish-authenticated/SKILL.md",
+      "origin": "claude-skill",
+      "scope": "global",
+      "updatedAt": 1797870224813
+    },
+    {
+      "id": "global:claude-skill.tinyfish-automation",
+      "name": "tinyfish-automation",
+      "description": "Goal-driven browser automation with TinyFish. Use when a task needs a real browser to act on a site — clicking, filling and submitting forms, navigating multi-step flows, working through pagination, or extracting data that only appears after interaction.",
+      "status": "ENABLED",
+      "source": "auto",
+      "sourceUri": "/Users/suryanshdixit/.claude/skills/tinyfish-automation/SKILL.md",
+      "origin": "claude-skill",
+      "scope": "global",
+      "updatedAt": 1797870224813
+    },
+    {
+      "id": "global:claude-skill.tinyfish-browser",
+      "name": "tinyfish-browser",
+      "description": "Create a remote stealth Chrome session with TinyFish and control it over CDP. Use when the task needs programmatic browser control from code — writing or running Playwright, Puppeteer, or Selenium scripts against a hosted browser — rather than a natural-language automation goal.",
+      "status": "ASK",
+      "source": "auto",
+      "sourceUri": "/Users/suryanshdixit/.claude/skills/tinyfish-browser/SKILL.md",
+      "origin": "claude-skill",
+      "scope": "global",
+      "updatedAt": 1797870224813
+    },
+    {
+      "id": "global:claude-skill.tinyfish-datasets",
+      "name": "tinyfish-datasets",
+      "description": "Build a table of many entities found on the web with TinyFish Datasets — companies, products, places, people — each row with the same fields. Use when the user asks for a dataset, table, spreadsheet, or list of many items with the same columns, filled from the web. Also use to check, page through, refill, cancel, or delete existing datasets.",
+      "status": "ASK",
+      "source": "auto",
+      "sourceUri": "/Users/suryanshdixit/.claude/skills/tinyfish-datasets/SKILL.md",
+      "origin": "claude-skill",
+      "scope": "global",
+      "updatedAt": 1797870224813
+    },
+    {
+      "id": "global:claude-skill.tinyfish-monitor",
+      "name": "tinyfish-monitor",
+      "description": "Watch a web page or a web topic over time with TinyFish Monitors. Use when the user wants to track, watch, or be alerted about changes — a price drop, a restock, new listings, content updates on a URL, or new pages and news on a topic — rather than check it once. Also use to list, check, update, pause, resume, run now, or cancel existing monitors.",
+      "status": "ASK",
+      "source": "auto",
+      "sourceUri": "/Users/suryanshdixit/.claude/skills/tinyfish-monitor/SKILL.md",
+      "origin": "claude-skill",
+      "scope": "global",
+      "updatedAt": 1797870224813
+    },
+    {
+      "id": "global:claude-skill.tinyfish-web",
+      "name": "tinyfish-web",
+      "description": "Choose between reading the web for free and acting on it at a cost with TinyFish. Use when a web task may need interaction or a paid tool (filling forms, automating a site, working in a logged-in app, driving a browser from code, watching a page or topic for changes, or building a dataset of many entities) and it is not obvious which TinyFish tool fits. Plain lookups and reading known URLs go straight to tinyfish-websearch.",
+      "status": "ENABLED",
+      "source": "auto",
+      "sourceUri": "/Users/suryanshdixit/.claude/skills/tinyfish-web/SKILL.md",
+      "origin": "claude-skill",
+      "scope": "global",
+      "updatedAt": 1797870224813
+    },
+    {
+      "id": "global:claude-skill.tinyfish-websearch",
+      "name": "tinyfish-websearch",
+      "description": "Free web search and page reading with TinyFish search and fetch_content. Use for any question needing current web information, reading known URLs, or multi-source research such as competitive analysis, literature reviews, lead generation, or deep dives, including phrases like 'research this', 'find everything about', 'find me all', or 'deep dive on'. Starts a billed TinyFish deep research run only when the user explicitly asks for deep research, a comprehensive or cited report, a literature review, a survey, or a landscape.",
+      "status": "ASK",
+      "source": "auto",
+      "sourceUri": "/Users/suryanshdixit/.claude/skills/tinyfish-websearch/SKILL.md",
+      "origin": "claude-skill",
+      "scope": "global",
+      "updatedAt": 1797870224813
+    },
+    {
+      "id": "global:gemini-skill.SKILL",
+      "name": "accidental-data-loss-prevention",
+      "description": "|",
+      "status": "ASK",
+      "source": "auto",
+      "sourceUri": "/Users/suryanshdixit/.gemini/skills/accidental-data-loss-prevention/SKILL.md",
+      "origin": "gemini-skill",
+      "scope": "global",
+      "updatedAt": 1797916630277
+    },
+    {
+      "id": "global:gemini-skill.gcloud_dataproc",
+      "name": "Dataproc and Spark Integration",
+      "description": "Manage Spark resources on Google Cloud Dataproc Clusters and Serverless, including setting up clusters; launching jobs and batches; managing serverless session templates, and inspecting outputs.",
+      "status": "ENABLED",
+      "source": "auto",
+      "sourceUri": "/Users/suryanshdixit/.gemini/skills/gcp-spark/resources/gcloud_dataproc.md",
+      "origin": "gemini-skill",
+      "scope": "global",
+      "updatedAt": 1797870224813
+    },
+    {
+      "id": "global:gemini-skill.ml_tasks",
+      "name": "ML on Dataproc",
+      "description": "**Verified patterns** for ML training: - **XGBoost**: Use `SparkXGBClassifier` - **Native Spark ML**: `GBTClassifier`, `RandomForestClassifier`, `LogisticRegression`",
+      "status": "ENABLED",
+      "source": "auto",
+      "sourceUri": "/Users/suryanshdixit/.gemini/skills/gcp-spark/resources/ml_tasks.md",
+      "origin": "gemini-skill",
+      "scope": "global",
+      "updatedAt": 1797870224813
+    },
+    {
+      "id": "global:gemini-skill.read_write_data",
+      "name": "Definitive Guide to reading and writing tables using spark code",
+      "description": "> [!IMPORTANT] > You MUST ALWAYS follow the Task Execution Workflow when writing spark code.",
+      "status": "ASK",
+      "source": "auto",
+      "sourceUri": "/Users/suryanshdixit/.gemini/skills/gcp-spark/resources/read_write_data.md",
+      "origin": "gemini-skill",
+      "scope": "global",
+      "updatedAt": 1797870224813
+    },
+    {
+      "id": "global:gemini-skill.schema_direct_inspection",
+      "name": "Direct Inspection of table schema",
+      "description": "Use `@skill:discovering-gcp-data-assets` skill to find and lookup schema.",
+      "status": "ASK",
+      "source": "auto",
+      "sourceUri": "/Users/suryanshdixit/.gemini/skills/gcp-spark/resources/schema_direct_inspection.md",
+      "origin": "gemini-skill",
+      "scope": "global",
+      "updatedAt": 1797870224813
+    },
+    {
+      "id": "global:gemini-skill.spark_optimizations",
+      "name": "Spark Optimizations",
+      "description": "When performing a standard join between a large fact table and a tiny dimension table (lookup table), always use a broadcast hint `pyspark.sql.functions.broadcast()`. Without it, Spark may perform a heavy shuffle operation and lead to perfo",
+      "status": "ENABLED",
+      "source": "auto",
+      "sourceUri": "/Users/suryanshdixit/.gemini/skills/gcp-spark/resources/spark_optimizations.md",
+      "origin": "gemini-skill",
+      "scope": "global",
+      "updatedAt": 1797870224813
+    },
+    {
+      "id": "global:gemini-skill.gcp_pipeline_resource_provisioning_spec",
+      "name": "gcp_pipeline_resource_provisioning_spec",
+      "description": "```yaml environments: dev: project: {{ project }} region: {{ region }} variables: REPO_NAME: my-repo SERVICE_ACCOUNT_EMAIL: \"[NAME]@{{ project }}.iam.gserviceaccount.com\" secrets: YOUR_SECRET_NAME: \"projects/{{ project }}/secrets/your-secre",
+      "status": "ENABLED",
+      "source": "auto",
+      "sourceUri": "/Users/suryanshdixit/.gemini/skills/gcp-pipeline-resource-provisioning/references/gcp_pipeline_resource_provisioning_spec.md",
+      "origin": "gemini-skill",
+      "scope": "global",
+      "updatedAt": 1797870224813
+    },
+    {
+      "id": "global:gemini-skill.orchestration-pipelines-schema",
+      "name": "Pipeline YAML Schema",
+      "description": "Defines the orchestration pipelines schema using Protocol Buffers. Field names in YAML should generally be camelCase (e.g., use `pipelineId` for the proto field `pipeline_id`). However, fields of type `Struct` which represent configuration ",
+      "status": "ENABLED",
+      "source": "auto",
+      "sourceUri": "/Users/suryanshdixit/.gemini/skills/gcp-pipeline-orchestration/references/orchestration-pipelines-schema.md",
+      "origin": "gemini-skill",
+      "scope": "global",
+      "updatedAt": 1797870224813
+    },
+    {
+      "id": "global:gemini-skill.bottlenecks_and_parallelism_context",
+      "name": "Bottlenecks and Parallelism Context",
+      "description": "Dataflow Streaming Engine operates on a **per-key processing model** to scale to tens of millions of messages per second while ensuring exactly-once processing.",
+      "status": "ENABLED",
+      "source": "auto",
+      "sourceUri": "/Users/suryanshdixit/.gemini/skills/gcp-dataflow/resources/bottlenecks_and_parallelism_context.md",
+      "origin": "gemini-skill",
+      "scope": "global",
+      "updatedAt": 1797870224813
+    },
+    {
+      "id": "global:gemini-skill.dataflow_diagnostics_reference",
+      "name": "Dataflow Diagnostics Reference",
+      "description": "> [!IMPORTANT] To perform a complete Root Cause Analysis (RCA), you MUST get > **Job Messages/Events** and both **Monitoring** and **Logging** to > correlate metrics spikes/drops with log errors. Always follow the sample > queries provided ",
+      "status": "ENABLED",
+      "source": "auto",
+      "sourceUri": "/Users/suryanshdixit/.gemini/skills/gcp-dataflow/resources/dataflow_diagnostics_reference.md",
+      "origin": "gemini-skill",
+      "scope": "global",
+      "updatedAt": 1797870224813
+    },
+    {
+      "id": "global:gemini-skill.dataflow_metrics_bigquery",
+      "name": "dataflow_metrics_bigquery",
+      "description": "*Useful for Evaluating BigQuery sink write failures or delays.*",
+      "status": "ENABLED",
+      "source": "auto",
+      "sourceUri": "/Users/suryanshdixit/.gemini/skills/gcp-dataflow/resources/dataflow_metrics_bigquery.md",
+      "origin": "gemini-skill",
+      "scope": "global",
+      "updatedAt": 1797870224813
+    },
+    {
+      "id": "global:gemini-skill.dataflow_metrics_core_job",
+      "name": "Core Job Metrics",
+      "description": "*Useful for analysing overall pipeline health, watermarks, and message rates.*",
+      "status": "ENABLED",
+      "source": "auto",
+      "sourceUri": "/Users/suryanshdixit/.gemini/skills/gcp-dataflow/resources/dataflow_metrics_core_job.md",
+      "origin": "gemini-skill",
+      "scope": "global",
+      "updatedAt": 1797870224813
+    },
+    {
+      "id": "global:gemini-skill.dataflow_metrics_pubsub",
+      "name": "dataflow_metrics_pubsub",
+      "description": "*Useful for debugging Dataflow Jobs with Pubsub source/sink.*",
+      "status": "ENABLED",
+      "source": "auto",
+      "sourceUri": "/Users/suryanshdixit/.gemini/skills/gcp-dataflow/resources/dataflow_metrics_pubsub.md",
+      "origin": "gemini-skill",
+      "scope": "global",
+      "updatedAt": 1797870224813
+    },
+    {
+      "id": "global:gemini-skill.dataflow_metrics_streaming_engine",
+      "name": "dataflow_metrics_streaming_engine",
+      "description": "*Useful for debugging Dataflow Streaming Engine Jobs.*",
+      "status": "ENABLED",
+      "source": "auto",
+      "sourceUri": "/Users/suryanshdixit/.gemini/skills/gcp-dataflow/resources/dataflow_metrics_streaming_engine.md",
+      "origin": "gemini-skill",
+      "scope": "global",
+      "updatedAt": 1797870224813
+    },
+    {
+      "id": "global:gemini-skill.python_flex_template_reference",
+      "name": "Dataflow Flex Template - Single Docker Image Configuration",
+      "description": "This document provides reference guidelines for building and launching Dataflow Flex templates using the **Single Docker Image** configuration.",
+      "status": "ENABLED",
+      "source": "auto",
+      "sourceUri": "/Users/suryanshdixit/.gemini/skills/gcp-dataflow/resources/python_flex_template_reference.md",
+      "origin": "gemini-skill",
+      "scope": "global",
+      "updatedAt": 1797870224813
+    },
+    {
+      "id": "global:gemini-skill.streaming_horizontal_autoscaling_analysis",
+      "name": "Dataflow Streaming Horizontal Autoscaling Analysis",
+      "description": "Use this reference to analyze Dataflow horizontal autoscaling behavior and diagnose limits or anomalies. For complete telemetry, correlate this analysis with the metrics defined in [Streaming Engine Metrics](dataflow_metrics_streaming_engin",
+      "status": "ENABLED",
+      "source": "auto",
+      "sourceUri": "/Users/suryanshdixit/.gemini/skills/gcp-dataflow/resources/streaming_horizontal_autoscaling_analysis.md",
+      "origin": "gemini-skill",
+      "scope": "global",
+      "updatedAt": 1797870224813
+    },
+    {
+      "id": "global:gemini-skill.streaming_job_health",
+      "name": "Streaming Job Health Analysis",
+      "description": "Dataflow streaming job health is primarily determined by the behavior and latency of its **data watermark**.",
+      "status": "ENABLED",
+      "source": "auto",
+      "sourceUri": "/Users/suryanshdixit/.gemini/skills/gcp-dataflow/resources/streaming_job_health.md",
+      "origin": "gemini-skill",
+      "scope": "global",
+      "updatedAt": 1797870224813
+    },
+    {
+      "id": "global:gemini-skill.BIGFRAMES",
+      "name": "BigFrames Code Generation",
+      "description": "Guidelines for generating valid code with the BigFrames (BigQuery DataFrame) library.",
+      "status": "ENABLED",
+      "source": "auto",
+      "sourceUri": "/Users/suryanshdixit/.gemini/skills/developing-with-bigquery/resources/BIGFRAMES.md",
+      "origin": "gemini-skill",
+      "scope": "global",
+      "updatedAt": 1797870224813
+    },
+    {
+      "id": "global:gemini-skill.BQML",
+      "name": "BigQuery ML (BQML) & AI Functions",
+      "description": "Rules and syntax standards for BigQuery AI and Machine Learning functions.",
+      "status": "ENABLED",
+      "source": "auto",
+      "sourceUri": "/Users/suryanshdixit/.gemini/skills/developing-with-bigquery/resources/BQML.md",
+      "origin": "gemini-skill",
+      "scope": "global",
+      "updatedAt": 1797870224813
+    },
+    {
+      "id": "global:gemini-skill.OPTIMIZATION",
+      "name": "BigQuery Optimization",
+      "description": "Performance and efficiency guidelines for BigQuery SQL queries.",
+      "status": "ENABLED",
+      "source": "auto",
+      "sourceUri": "/Users/suryanshdixit/.gemini/skills/developing-with-bigquery/resources/OPTIMIZATION.md",
+      "origin": "gemini-skill",
+      "scope": "global",
+      "updatedAt": 1797870224813
+    },
+    {
+      "id": "global:gemini-skill.ai-evaluate",
+      "name": "AI.EVALUATE",
+      "description": "Evaluates the accuracy of a forecasting model by comparing predicted values against actual historical data. It computes standard regression metrics like MAE, MSE, and RMSE.",
+      "status": "ENABLED",
+      "source": "auto",
+      "sourceUri": "/Users/suryanshdixit/.gemini/skills/developing-with-bigquery/resources/ai-evaluate.md",
+      "origin": "gemini-skill",
+      "scope": "global",
+      "updatedAt": 1797870224813
+    },
+    {
+      "id": "global:gemini-skill.ai-forecast",
+      "name": "AI.FORECAST",
+      "description": "Used for time-series forecasting without model training. It automatically detects frequency (daily, weekly, etc.) based on your timestamp column.",
+      "status": "ENABLED",
+      "source": "auto",
+      "sourceUri": "/Users/suryanshdixit/.gemini/skills/developing-with-bigquery/resources/ai-forecast.md",
+      "origin": "gemini-skill",
+      "scope": "global",
+      "updatedAt": 1797870224813
+    },
+    {
+      "id": "global:gemini-skill.ai-generate-embedding",
+      "name": "AI.GENERATE_EMBEDDING",
+      "description": "Used to generate high-dimensional numerical vectors (embeddings) for text or visual content. These embeddings can be used for semantic search, clustering, and recommendation systems.",
+      "status": "ENABLED",
+      "source": "auto",
+      "sourceUri": "/Users/suryanshdixit/.gemini/skills/developing-with-bigquery/resources/ai-generate-embedding.md",
+      "origin": "gemini-skill",
+      "scope": "global",
+      "updatedAt": 1797870224813
+    },
+    {
+      "id": "global:gemini-skill.ai-generate-table",
+      "name": "AI.GENERATE_TABLE",
+      "description": "Uses Gemini models to extract information into a predefined SQL schema. It is a \"Table-Valued Function,\" meaning it is called in the `FROM` clause.",
+      "status": "ASK",
+      "source": "auto",
+      "sourceUri": "/Users/suryanshdixit/.gemini/skills/developing-with-bigquery/resources/ai-generate-table.md",
+      "origin": "gemini-skill",
+      "scope": "global",
+      "updatedAt": 1797870224813
+    },
+    {
+      "id": "global:gemini-skill.ml-contribution-analysis",
+      "name": "Contribution Analysis",
+      "description": "Contribution analysis, also called key driver analysis, is a method used to generate insights about changes to key metrics in your multi-dimensional data.",
+      "status": "ENABLED",
+      "source": "auto",
+      "sourceUri": "/Users/suryanshdixit/.gemini/skills/developing-with-bigquery/resources/ml-contribution-analysis.md",
+      "origin": "gemini-skill",
+      "scope": "global",
+      "updatedAt": 1797870224813
+    },
+    {
+      "id": "global:gemini-skill.remote-models",
+      "name": "Creating Remote Models",
+      "description": "Generative and embedding functions require a remote model that points to a specific endpoint (e.g., Gemini). Remote models are created using a connection to interact with Vertex AI.",
+      "status": "ENABLED",
+      "source": "auto",
+      "sourceUri": "/Users/suryanshdixit/.gemini/skills/developing-with-bigquery/resources/remote-models.md",
+      "origin": "gemini-skill",
+      "scope": "global",
+      "updatedAt": 1797870224813
+    },
+    {
+      "id": "global:gemini-skill.vector-search",
+      "name": "VECTOR_SEARCH",
+      "description": "BigQuery `VECTOR_SEARCH` is a table-valued function used to find semantically similar entities by searching embeddings in a base table against embeddings in a query table.",
+      "status": "ENABLED",
+      "source": "auto",
+      "sourceUri": "/Users/suryanshdixit/.gemini/skills/developing-with-bigquery/resources/vector-search.md",
+      "origin": "gemini-skill",
+      "scope": "global",
+      "updatedAt": 1797870224813
+    },
+    {
+      "id": "global:gemini-skill.chat_integration",
+      "name": "Gemini Data Analytics Chat Integration",
+      "description": "> [!CAUTION] Ensure data sources exists as BigQuery tables.",
+      "status": "ENABLED",
+      "source": "auto",
+      "sourceUri": "/Users/suryanshdixit/.gemini/skills/building-data-apps/resources/chat_integration.md",
+      "origin": "gemini-skill",
+      "scope": "global",
+      "updatedAt": 1797870224813
+    },
+    {
+      "id": "global:gemini-skill.react_framework",
+      "name": "Building with React + Vite",
+      "description": "Follow these instructions when building data applications using the React framework with Vite.",
+      "status": "ENABLED",
+      "source": "auto",
+      "sourceUri": "/Users/suryanshdixit/.gemini/skills/building-data-apps/resources/react_framework.md",
+      "origin": "gemini-skill",
+      "scope": "global",
+      "updatedAt": 1797870224813
+    },
+    {
+      "id": "global:gemini-skill.shared_design_system",
+      "name": "Unified Data App Design System",
+      "description": "Every data application built with this skill MUST adhere to these visual and functional principles to ensure a consistent, professional \"SaaS-grade\" experience.",
+      "status": "ASK",
+      "source": "auto",
+      "sourceUri": "/Users/suryanshdixit/.gemini/skills/building-data-apps/resources/shared_design_system.md",
+      "origin": "gemini-skill",
+      "scope": "global",
+      "updatedAt": 1797870224813
+    },
+    {
+      "id": "global:gemini-skill.streamlit_framework",
+      "name": "Building with Streamlit",
+      "description": "Follow these instructions when building data applications using the Streamlit framework.",
+      "status": "ENABLED",
+      "source": "auto",
+      "sourceUri": "/Users/suryanshdixit/.gemini/skills/building-data-apps/resources/streamlit_framework.md",
+      "origin": "gemini-skill",
+      "scope": "global",
+      "updatedAt": 1797870224813
+    }
+  ],
+  "updatedAt": 1797917951385
+}
