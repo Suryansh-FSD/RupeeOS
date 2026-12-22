@@ -236,20 +236,14 @@ export async function probeFinancialAgent() {
   const client = getSupabaseClient();
   const { data: sessionData } = await client.auth.getSession();
   const accessToken = sessionData?.session?.access_token;
-  if (!accessToken) {
-    return {
-      available: false,
-      reason: 'Sign in with Supabase Sync to connect live Gemini/Groq providers.',
-      providers: {
-        gemini: { configured: false },
-        groq: { configured: false }
-      }
-    };
-  }
+  const headers = accessToken
+    ? { Authorization: `Bearer ${accessToken}` }
+    : { 'x-rupeeos-demo': '1' };
 
   try {
     const { data, error } = await client.functions.invoke('financial-agent', {
-      body: { probe: true }
+      body: { probe: true },
+      headers
     });
     if (error) {
       return {
@@ -286,61 +280,54 @@ export async function askRuppeeAgent({
   const context = buildFinancialContext(state);
   const policy = normalizeAiPolicy(state?.settings?.aiConfig);
 
-  const isSupabaseMode =
-    state?.settings?.mode === 'supabase' &&
-    isSupabaseConfigured() &&
-    Boolean(state?.user);
-
-  if (isSupabaseMode) {
+  if (isSupabaseConfigured()) {
     let liveFallbackReason = '';
     try {
       const client = getSupabaseClient();
       const { data: sessionData } = await client.auth.getSession();
       const accessToken = sessionData?.session?.access_token;
 
-      if (!accessToken) {
-        liveFallbackReason = 'No active Supabase session token.';
-      } else {
-        const { data, error } = await client.functions.invoke('financial-agent', {
-          body: {
-            question,
-            context,
-            history,
-            policy,
-            tools: TOOL_DECLARATIONS
-          },
-          headers: {
-            Authorization: `Bearer ${accessToken}`
-          }
-        });
+      const headers = accessToken
+        ? { Authorization: `Bearer ${accessToken}` }
+        : { 'x-rupeeos-demo': '1' };
 
-        if (signal?.aborted) {
-          throw new DOMException('Aborted', 'AbortError');
-        }
+      const { data, error } = await client.functions.invoke('financial-agent', {
+        body: {
+          question,
+          context,
+          history,
+          policy,
+          tools: TOOL_DECLARATIONS
+        },
+        headers
+      });
 
-        if (!error && data && typeof data.answer === 'string' && data.answer.trim()) {
-          let toolProposal = null;
-          if (data.toolCall && isWriteTool(data.toolCall.name)) {
-            const prepared = prepareWriteProposal(data.toolCall.name, data.toolCall.args, state);
-            if (prepared.valid) {
-              toolProposal = prepared;
-            }
-          }
-
-          return {
-            answer: data.answer.trim(),
-            provider: data.provider || policy.primaryProvider,
-            model: data.model || policy.geminiModel,
-            fallbackUsed: Boolean(data.fallbackUsed),
-            latencyMs: data.latencyMs ?? null,
-            tokenUsage: data.tokenUsage ?? null,
-            chartType: data.chartType || null,
-            toolProposal
-          };
-        }
-
-        liveFallbackReason = error?.message || data?.error || 'Live AI service returned an empty response.';
+      if (signal?.aborted) {
+        throw new DOMException('Aborted', 'AbortError');
       }
+
+      if (!error && data && typeof data.answer === 'string' && data.answer.trim()) {
+        let toolProposal = null;
+        if (data.toolCall && isWriteTool(data.toolCall.name)) {
+          const prepared = prepareWriteProposal(data.toolCall.name, data.toolCall.args, state);
+          if (prepared.valid) {
+            toolProposal = prepared;
+          }
+        }
+
+        return {
+          answer: data.answer.trim(),
+          provider: data.provider || policy.primaryProvider,
+          model: data.model || policy.geminiModel,
+          fallbackUsed: Boolean(data.fallbackUsed),
+          latencyMs: data.latencyMs ?? null,
+          tokenUsage: data.tokenUsage ?? null,
+          chartType: data.chartType || null,
+          toolProposal
+        };
+      }
+
+      liveFallbackReason = error?.message || data?.error || 'Live AI service returned an empty response.';
     } catch (err) {
       if (err?.name === 'AbortError') {
         throw err;

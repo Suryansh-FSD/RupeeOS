@@ -19,7 +19,7 @@ const DEFAULT_SETTINGS = {
   aiConfig: {
     primaryProvider: 'gemini',
     geminiModel: 'gemini-3.8-flash',
-    groqEnabled: false,
+    groqEnabled: true,
     groqModel: 'openai/gpt-oss-120b',
     fallbackEnabled: true,
     routingMode: 'gemini-primary'

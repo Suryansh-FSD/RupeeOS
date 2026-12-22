@@ -32,6 +32,13 @@
       "pinnedAt": 1797921450557,
       "auto": "dwell",
       "expiresAt": 1797925050557
+    },
+    {
+      "path": "/Users/suryanshdixit/Desktop/Rupee OS/package-lock.json",
+      "pinnedBy": "auto:editor",
+      "pinnedAt": 1797921811022,
+      "auto": "dwell",
+      "expiresAt": 1797925411022
     }
   ],
   "skills": [
@@ -454,5 +461,5 @@
       "updatedAt": 1797870224813
     }
   ],
-  "updatedAt": 1797921450557
+  "updatedAt": 1797921811022
 }

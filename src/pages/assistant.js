@@ -79,7 +79,7 @@ export function render(container, appContext) {
   const evaluatedBudgets = evaluateBudgets(budgets, transactions, currentMonth);
 
   const userName = settings.name || 'Suryansh Dixit';
-  const isLiveCloudAi = settings?.mode === 'supabase' && isSupabaseConfigured() && Boolean(state?.user);
+  const isLiveCloudAi = isSupabaseConfigured();
 
   // Ensure an active conversation exists
   let conversations = listConversations(scopeId);

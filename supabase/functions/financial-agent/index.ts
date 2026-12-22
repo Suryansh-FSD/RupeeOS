@@ -2,12 +2,12 @@ import { createClient } from 'jsr:@supabase/supabase-js@2';
 
 const corsHeaders: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-rupeeos-demo',
   'Access-Control-Allow-Methods': 'POST, OPTIONS'
 };
 
 const MAX_BODY_BYTES = 65536; // 64 KB request-size limit
-const PROVIDER_TIMEOUT_MS = 18000;
+const PROVIDER_TIMEOUT_MS = 25000;
 const RATE_LIMIT_WINDOW_MS = 60000;
 const RATE_LIMIT_MAX_REQUESTS = 20;
 
@@ -117,7 +117,8 @@ async function callGemini({
         systemInstruction: { parts: [{ text: systemInstruction }] },
         contents,
         generationConfig: {
-          responseMimeType: 'application/json'
+          responseMimeType: 'application/json',
+          thinkingConfig: { thinkingLevel: 'LOW' }
         }
       })
     });
@@ -220,24 +221,33 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
   const authHeader = req.headers.get('Authorization') ?? '';
   const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
-  if (!token) {
+  const isDemoRequest = req.headers.get('x-rupeeos-demo') === '1';
+  const apiKeyHeader = req.headers.get('apikey')?.trim() ?? '';
+
+  let rateKey = '';
+
+  if (isDemoRequest && apiKeyHeader.length >= 20 && (!token || token === apiKeyHeader || token === supabaseAnonKey || token.startsWith('sb_publishable_'))) {
+    const clientIp = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'demo';
+    rateKey = `demo:${clientIp}`;
+  } else if (token && token !== supabaseAnonKey && !token.startsWith('sb_publishable_')) {
+    const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+      auth: { persistSession: false, autoRefreshToken: false }
+    });
+
+    const {
+      data: { user },
+      error: authError
+    } = await supabase.auth.getUser(token);
+
+    if (authError || !user) {
+      return jsonResponse({ error: 'Unauthorized: Invalid or expired JWT.' }, 401);
+    }
+    rateKey = `user:${user.id}`;
+  } else {
     return jsonResponse({ error: 'Missing Authorization Bearer token.' }, 401);
   }
 
-  const supabase = createClient(supabaseUrl, supabaseAnonKey, {
-    auth: { persistSession: false, autoRefreshToken: false }
-  });
-
-  const {
-    data: { user },
-    error: authError
-  } = await supabase.auth.getUser(token);
-
-  if (authError || !user) {
-    return jsonResponse({ error: 'Unauthorized: Invalid or expired JWT.' }, 401);
-  }
-
-  if (!checkRateLimit(user.id)) {
+  if (!checkRateLimit(rateKey)) {
     return jsonResponse({ error: 'Rate limit exceeded. Please wait a minute and retry.' }, 429);
   }
 
