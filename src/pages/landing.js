@@ -265,15 +265,6 @@ export function render(container, ctx) {
           </div>
 
           <div class="lg-nav-actions">
-            <button
-              type="button"
-              class="lg-icon-btn"
-              id="lg-theme-toggle"
-              aria-label="${currentTheme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}"
-              title="${currentTheme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}"
-            >
-              ${getNavIcon(currentTheme === 'light' ? 'moon' : 'sun', 16)}
-            </button>
             <button type="button" class="lg-btn lg-btn--primary lg-btn--sm lg-nav-desktop-cta" id="lg-nav-get-started">
               Get Started
             </button>

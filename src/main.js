@@ -15,8 +15,10 @@ import { isSupabaseConfigured } from './services/supabaseClient.js';
 import { showToast } from './components/toast.js';
 import { destroyAllCharts } from './components/charts.js';
 import { getBrandMarkSvg, getNavIcon } from './components/icons.js';
+import { openPasswordRecoveryModal } from './components/authModal.js';
 import { dismissLoadingScreen } from './utils/motion.js';
 
+import * as landingPage from './pages/landing.js';
 import * as dashboardPage from './pages/dashboard.js';
 import * as transactionsPage from './pages/transactions.js';
 import * as budgetsPage from './pages/budgets.js';
@@ -53,9 +55,21 @@ const appState = {
   user: null
 };
 
-let activeRouteId = 'dashboard';
+const THEME_STORAGE_KEY = 'rupeeos_theme';
+
+let activeRouteId = 'landing';
+let shellMounted = false;
+let cleanupLanding = null;
 let unsubscribeRealtime = null;
 let realtimeActiveKey = null;
+
+export function getActiveTheme() {
+  return 'dark';
+}
+
+export function setTheme() {
+  document.documentElement.setAttribute('data-theme', 'dark');
+}
 
 function isSupabaseSyncActive() {
   return (
@@ -95,7 +109,10 @@ function syncRealtimeSubscription() {
 
 function getRouteFromHash() {
   const raw = window.location.hash.replace(/^#\/?/, '').trim().toLowerCase();
-  return ROUTE_MAP.has(raw) ? raw : 'dashboard';
+  if (!raw || raw === 'landing' || raw === 'home') {
+    return 'landing';
+  }
+  return ROUTE_MAP.has(raw) ? raw : 'landing';
 }
 
 async function loadAppState() {
@@ -146,7 +163,7 @@ function renderAppShell() {
     <a href="#main-content" class="skip-link">Skip to main content</a>
     <div class="app-shell">
       <aside class="sidebar" aria-label="Primary navigation">
-        <a href="#dashboard" class="sidebar-brand" data-route="dashboard">
+        <a href="#home" class="sidebar-brand" data-route="home" title="RupeeOS Home">
           <span class="brand-mark-svg" aria-hidden="true">${getBrandMarkSvg(22)}</span>
           <span class="brand-name">RupeeOS</span>
         </a>
@@ -322,14 +339,52 @@ function renderActivePage() {
   });
 }
 
+function renderCurrentView() {
+  const root = document.getElementById('app');
+  if (!root) return;
+
+  if (activeRouteId === 'landing') {
+    destroyAllCharts();
+    shellMounted = false;
+    document.title = 'RupeeOS — Your Money. Your Clarity. Your Control.';
+    if (typeof cleanupLanding === 'function') {
+      cleanupLanding();
+      cleanupLanding = null;
+    }
+    cleanupLanding = landingPage.render(root, {
+      navigate,
+      getActiveTheme,
+      setTheme,
+      onAuthenticated: async () => {
+        await loadAppState();
+        syncRealtimeSubscription();
+        navigate('dashboard');
+      }
+    });
+    return;
+  }
+
+  if (typeof cleanupLanding === 'function') {
+    cleanupLanding();
+    cleanupLanding = null;
+  }
+
+  if (!shellMounted) {
+    renderAppShell();
+    shellMounted = true;
+  }
+  renderActivePage();
+}
+
 export function navigate(routeId) {
-  const target = ROUTE_MAP.has(routeId) ? routeId : 'dashboard';
-  if (window.location.hash !== `#${target}`) {
-    window.location.hash = `#${target}`;
+  const target = routeId === 'landing' ? 'landing' : ROUTE_MAP.has(routeId) ? routeId : 'dashboard';
+  const targetHash = target === 'landing' ? '#landing' : `#${target}`;
+  if (window.location.hash !== targetHash) {
+    window.location.hash = targetHash;
     return;
   }
   activeRouteId = target;
-  renderActivePage();
+  renderCurrentView();
   window.scrollTo({ top: 0, behavior: 'auto' });
 }
 
@@ -337,7 +392,9 @@ export async function refresh() {
   try {
     await loadAppState();
     syncRealtimeSubscription();
-    renderActivePage();
+    if (activeRouteId !== 'landing') {
+      renderActivePage();
+    }
   } catch (err) {
     showToast(err?.message || 'Failed to refresh data', 'error');
   }
@@ -348,19 +405,32 @@ async function bootstrap() {
     await initStorage();
     await loadAppState();
     syncRealtimeSubscription();
-    renderAppShell();
 
     activeRouteId = getRouteFromHash();
-    renderActivePage();
+    renderCurrentView();
     dismissLoadingScreen();
 
     window.addEventListener('hashchange', () => {
       activeRouteId = getRouteFromHash();
-      renderActivePage();
+      renderCurrentView();
       window.scrollTo({ top: 0, behavior: 'auto' });
     });
 
-    onAuthStateChange(async () => {
+    onAuthStateChange(async (event, user) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        openPasswordRecoveryModal(async () => {
+          await refresh();
+          navigate('dashboard');
+        });
+        return;
+      }
+      if (event === 'SIGNED_IN' && user && activeRouteId === 'landing') {
+        await saveSettings({ mode: 'supabase', email: user.email || '' });
+        await loadAppState();
+        syncRealtimeSubscription();
+        navigate('dashboard');
+        return;
+      }
       await refresh();
     });
   } catch (err) {
