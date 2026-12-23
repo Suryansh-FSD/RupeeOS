@@ -20,7 +20,7 @@ export function render(container, ctx) {
       <div class="auth-ambient-glow" aria-hidden="true"></div>
 
       <div class="auth-topbar">
-        <a href="#landing" class="auth-back-pill" id="auth-back-landing">
+        <a href="/" class="auth-back-pill" id="auth-back-landing">
           <span aria-hidden="true">${getBrandMarkSvg(15)}</span>
           <span>← RupeeOS</span>
         </a>

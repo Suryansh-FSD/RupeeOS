@@ -254,7 +254,7 @@ export function render(container, ctx) {
       <!-- A. Floating Translucent Navigation -->
       <header class="lg-nav-wrap">
         <nav class="lg-nav" id="lg-navbar" aria-label="Landing navigation">
-          <a href="#landing" class="lg-brand" id="lg-brand-home">
+          <a href="/" class="lg-brand" id="lg-brand-home">
             <span class="lg-brand-mark" aria-hidden="true">${getBrandMarkSvg(18)}</span>
             <span>RupeeOS</span>
           </a>

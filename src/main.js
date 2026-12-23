@@ -408,6 +408,15 @@ function renderCurrentView() {
 export function navigate(routeId) {
   const publicRoutes = new Set(['landing', 'auth', 'signin', 'signup']);
   const target = publicRoutes.has(routeId) ? routeId : ROUTE_MAP.has(routeId) ? routeId : 'dashboard';
+  if (target === 'landing') {
+    if (window.location.hash) {
+      window.history.pushState(null, '', window.location.pathname + window.location.search);
+    }
+    activeRouteId = 'landing';
+    renderCurrentView();
+    window.scrollTo({ top: 0, behavior: 'auto' });
+    return;
+  }
   const targetHash = `#${target}`;
   if (window.location.hash !== targetHash) {
     window.location.hash = targetHash;
