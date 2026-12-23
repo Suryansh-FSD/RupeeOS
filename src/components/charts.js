@@ -20,38 +20,20 @@ const FALLBACK_PALETTE = [
 const FONT_FAMILY = "'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
 
 function getThemeChartColors() {
-  if (typeof document === 'undefined') {
-    return {
-      isLight: false,
-      textPrimary: '#F9FAFB',
-      textSecondary: '#9CA3AF',
-      gridColor: 'rgba(255, 255, 255, 0.06)',
-      surfaceBg: '#121419',
-      tooltipBg: '#121419',
-      tooltipBorder: 'rgba(255, 255, 255, 0.12)',
-      barIncome: '#E5E7EB',
-      barExpense: '#4B5160',
-      linePrimary: '#E5E7EB',
-      lineFill: 'rgba(255, 255, 255, 0.08)',
-      lineIncome: '#22C55E',
-      lineIncomeFill: 'rgba(34, 197, 94, 0.1)'
-    };
-  }
-  const isLight = document.documentElement.getAttribute('data-theme') === 'light';
   return {
-    isLight,
-    textPrimary: isLight ? '#111827' : '#F9FAFB',
-    textSecondary: isLight ? '#6B7280' : '#9CA3AF',
-    gridColor: isLight ? 'rgba(15, 23, 42, 0.07)' : 'rgba(255, 255, 255, 0.06)',
-    surfaceBg: isLight ? '#FFFFFF' : '#121419',
-    tooltipBg: isLight ? '#111827' : '#191C23',
-    tooltipBorder: isLight ? 'rgba(15, 23, 42, 0.12)' : 'rgba(255, 255, 255, 0.12)',
-    barIncome: isLight ? '#1E2433' : '#E5E7EB',
-    barExpense: isLight ? '#9CA3AF' : '#4B5160',
-    linePrimary: isLight ? '#1E2433' : '#E5E7EB',
-    lineFill: isLight ? 'rgba(30, 36, 51, 0.08)' : 'rgba(255, 255, 255, 0.08)',
-    lineIncome: isLight ? '#10B981' : '#22C55E',
-    lineIncomeFill: isLight ? 'rgba(16, 185, 129, 0.1)' : 'rgba(34, 197, 94, 0.1)'
+    isLight: false,
+    textPrimary: '#F8FAFC',
+    textSecondary: '#A3B3C9',
+    gridColor: 'rgba(255, 255, 255, 0.07)',
+    surfaceBg: '#0F172A',
+    tooltipBg: '#0B1324',
+    tooltipBorder: 'rgba(255, 255, 255, 0.16)',
+    barIncome: '#38BDF8',
+    barExpense: '#475569',
+    linePrimary: '#38BDF8',
+    lineFill: 'rgba(56, 189, 248, 0.12)',
+    lineIncome: '#22C55E',
+    lineIncomeFill: 'rgba(34, 197, 94, 0.12)'
   };
 }
 
@@ -95,7 +77,16 @@ export function destroyChart(canvasIdOrEl) {
   }
 }
 
+function hideExternalTooltip() {
+  if (typeof document === 'undefined') return;
+  const el = document.getElementById('rupee-chart-tooltip');
+  if (el) {
+    el.style.opacity = '0';
+  }
+}
+
 export function destroyAllCharts() {
+  hideExternalTooltip();
   for (const chart of chartRegistry.values()) {
     try {
       chart.destroy();
@@ -257,13 +248,43 @@ export function renderCategoryDoughnut(canvasOrId, categoryData = [], categories
           },
         },
         tooltip: {
-          ...getBaseTooltipOptions(theme),
-          callbacks: {
-            label(ctx) {
-              const value = Number(ctx.parsed) || 0;
-              const pct = grandTotal > 0 ? ((value / grandTotal) * 100).toFixed(1) : '0.0';
-              return ` ${ctx.label}: ${formatINR(value)} (${pct}%)`;
-            },
+          enabled: false,
+          external(context) {
+            if (typeof document === 'undefined') return;
+            const { chart: c, tooltip } = context;
+            let el = document.getElementById('rupee-chart-tooltip');
+            if (!el) {
+              el = document.createElement('div');
+              el.id = 'rupee-chart-tooltip';
+              el.className = 'chart-html-tooltip';
+              el.style.opacity = '0';
+              document.body.appendChild(el);
+            }
+
+            if (tooltip.opacity === 0 || !tooltip.dataPoints?.length) {
+              el.style.opacity = '0';
+              return;
+            }
+
+            const dp = tooltip.dataPoints[0];
+            const value = Number(dp.parsed) || 0;
+            const pct = grandTotal > 0 ? ((value / grandTotal) * 100).toFixed(1) : '0.0';
+            const color = colors[dp.dataIndex] || '#38BDF8';
+
+            el.innerHTML = '';
+            const dot = document.createElement('span');
+            dot.style.cssText = `display:inline-block;width:8px;height:8px;border-radius:50%;background:${color};flex-shrink:0;`;
+            const text = document.createElement('span');
+            text.textContent = `${dp.label}: ${formatINR(value)} (${pct}%)`;
+            el.appendChild(dot);
+            el.appendChild(text);
+
+            const rect = c.canvas.getBoundingClientRect();
+            const left = rect.left + tooltip.caretX;
+            const top = rect.top + tooltip.caretY;
+            el.style.left = `${left}px`;
+            el.style.top = `${top}px`;
+            el.style.opacity = '1';
           },
         },
       },

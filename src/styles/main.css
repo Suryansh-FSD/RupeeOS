@@ -837,12 +837,31 @@ time {
 .progress-fill.warning { background-color: var(--warning); }
 .progress-fill.exceeded { background-color: var(--danger); }
 
-[data-theme="dark"] .ref-budget-fill {
+.ref-budget-fill {
   background-color: #38BDF8;
 }
 
-[data-theme="light"] .ref-budget-fill {
-  background-color: #2563EB;
+.chart-html-tooltip {
+  position: fixed;
+  z-index: 500;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 11px;
+  border-radius: 10px;
+  background: rgba(10, 17, 32, 0.92);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 10px 28px rgba(2, 6, 18, 0.5);
+  color: #F8FAFC;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  transform: translate(-50%, calc(-100% - 12px));
+  transition: opacity 120ms ease;
 }
 
 /* Recent Transactions */

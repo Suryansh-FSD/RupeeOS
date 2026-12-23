@@ -45,8 +45,6 @@ const ASSISTANT_ROUTE = {
 const ROUTES = [...GENERAL_ROUTES, ASSISTANT_ROUTE];
 const ROUTE_MAP = new Map(ROUTES.map((r) => [r.id, r]));
 
-const THEME_STORAGE_KEY = 'rupeeos_theme';
-
 const appState = {
   transactions: [],
   categories: [],
@@ -58,36 +56,6 @@ const appState = {
 let activeRouteId = 'dashboard';
 let unsubscribeRealtime = null;
 let realtimeActiveKey = null;
-
-export function getActiveTheme() {
-  const attr = document.documentElement.getAttribute('data-theme');
-  return attr === 'light' ? 'light' : 'dark';
-}
-
-export function setTheme(nextTheme) {
-  const theme = nextTheme === 'light' ? 'light' : 'dark';
-  document.documentElement.setAttribute('data-theme', theme);
-  try {
-    localStorage.setItem(THEME_STORAGE_KEY, theme);
-  } catch {
-    // Ignore storage errors
-  }
-  const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) {
-    meta.setAttribute('content', theme === 'light' ? '#EBF1FA' : '#070D1A');
-  }
-  updateThemeToggleUi(theme);
-  renderActivePage();
-}
-
-function updateThemeToggleUi(theme) {
-  const btn = document.getElementById('theme-toggle-btn');
-  if (!btn) return;
-  const isLight = theme === 'light';
-  btn.innerHTML = getNavIcon(isLight ? 'moon' : 'sun', 17);
-  btn.setAttribute('aria-label', isLight ? 'Switch to dark mode' : 'Switch to light mode');
-  btn.setAttribute('title', isLight ? 'Switch to dark mode' : 'Switch to light mode');
-}
 
 function isSupabaseSyncActive() {
   return (
@@ -230,13 +198,6 @@ function renderAppShell() {
             <button
               type="button"
               class="header-circle-btn"
-              id="theme-toggle-btn"
-              aria-label="Toggle theme"
-            ></button>
-
-            <button
-              type="button"
-              class="header-circle-btn"
               id="header-alerts-btn"
               aria-label="Budget notifications"
             >
@@ -260,12 +221,6 @@ function renderAppShell() {
       </nav>
     </div>
   `;
-
-  updateThemeToggleUi(getActiveTheme());
-
-  document.getElementById('theme-toggle-btn')?.addEventListener('click', () => {
-    setTheme(getActiveTheme() === 'dark' ? 'light' : 'dark');
-  });
 
   document.getElementById('header-alerts-btn')?.addEventListener('click', () => {
     navigate('budgets');

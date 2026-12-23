@@ -9,18 +9,6 @@
     />
     <meta name="theme-color" content="#070D1A" />
     <title>RupeeOS — Take Control of Every Rupee</title>
-    <script>
-      (function () {
-        try {
-          var q = new URLSearchParams(window.location.search).get('theme');
-          var saved = localStorage.getItem('rupeeos_theme');
-          var theme = q === 'light' || q === 'dark' ? q : (saved === 'light' || saved === 'dark' ? saved : 'dark');
-          document.documentElement.setAttribute('data-theme', theme);
-          var meta = document.querySelector('meta[name="theme-color"]');
-          if (meta) meta.setAttribute('content', theme === 'light' ? '#EBF1FA' : '#070D1A');
-        } catch (e) {}
-      })();
-    </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
