@@ -5,16 +5,16 @@ import { observeReducedMotion } from '../utils/motion.js';
 /** @type {Map<string, Chart>} */
 const chartRegistry = new Map();
 
-/* Exact reference doughnut segment colours */
+/* Restrained Blue & Cyan Liquid Glass chart palette */
 const FALLBACK_PALETTE = [
-  '#7C3AED', // Purple
-  '#2563EB', // Blue
-  '#FACC15', // Yellow
-  '#EC4899', // Pink
-  '#10B981', // Green
-  '#8B5CF6',
-  '#38BDF8',
-  '#9CA3AF'
+  '#2563EB', // Royal Blue
+  '#0EA5E9', // Sky Cyan
+  '#10B981', // Emerald
+  '#F59E0B', // Amber
+  '#38BDF8', // Light Cyan
+  '#6366F1', // Indigo
+  '#F43F5E', // Coral
+  '#94A3B8'  // Slate
 ];
 
 const FONT_FAMILY = "'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";

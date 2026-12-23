@@ -32,32 +32,68 @@ import {
 } from '../services/ai/conversationService.js';
 import { executeApprovedWriteTool } from '../services/ai/toolRegistry.js';
 
-const SUGGESTED_PROMPTS = [
-  'How much did I spend this month?',
-  'Compare this month with last month.',
-  'Where am I overspending?',
-  'Find my biggest transactions.',
-  'Suggest a realistic food budget.',
-  'Analyse my financial health.'
+const PROMPT_CARDS = [
+  {
+    icon: 'reports',
+    title: 'Spending Breakdown',
+    desc: 'Where did I spend the most this month?',
+    prompt: 'How much did I spend this month and where did it go?'
+  },
+  {
+    icon: 'budgets',
+    title: 'Budget Health',
+    desc: 'Check category caps & overspending alerts',
+    prompt: 'Where am I overspending and how are my budgets looking?'
+  },
+  {
+    icon: 'trending-up',
+    title: 'Month Comparison',
+    desc: 'Compare this month against last month',
+    prompt: 'Compare this month with last month.'
+  },
+  {
+    icon: 'sparkles',
+    title: 'Smart Savings Plan',
+    desc: 'Find top expenses & a realistic food budget',
+    prompt: 'Find my biggest transactions and suggest a realistic food budget.'
+  }
 ];
 
 let activeConversationId = null;
 let activeAbortController = null;
+let isGenerating = false;
 let inlineChartCounter = 0;
 
 function getScopeId(state) {
   return state?.user?.id || 'demo';
 }
 
-function formatMessageHtml(raw) {
-  return escapeHtml(String(raw || ''))
-    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-    .replace(/\n/g, '<br>');
+function getGreeting() {
+  const h = new Date().getHours();
+  if (h < 12) return 'Good morning';
+  if (h < 17) return 'Good afternoon';
+  return 'Good evening';
 }
 
+function formatMessageHtml(raw) {
+  const lines = escapeHtml(String(raw || '')).split('\n');
+  const htmlLines = lines.map((line) => {
+    const bolded = line.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+    if (/^[•\-*]\s+/.test(bolded)) {
+      return `<div class="ai-list-item"><span class="ai-list-dot" aria-hidden="true">•</span><span>${bolded.replace(/^[•\-*]\s+/, '')}</span></div>`;
+    }
+    if (/^\d+\.\s+/.test(bolded)) {
+      return `<div class="ai-list-item">${bolded}</div>`;
+    }
+    return bolded ? `<p class="ai-p">${bolded}</p>` : '<div class="ai-spacer"></div>';
+  });
+  return htmlLines.join('');
+}
+
+const DONUT_COLORS = ['#2563EB', '#0EA5E9', '#10B981', '#F59E0B', '#38BDF8'];
+
 /**
- * Renders the Ruppee Agent AI Assistant page.
- * Uses the exact approved Light & Dark RupeeOS design system.
+ * Renders the rebuilt Ruppee Agent AI Assistant page.
  * @param {HTMLElement} container
  * @param {{ state: object, navigate: Function, refresh: Function }} appContext
  */
@@ -79,23 +115,15 @@ export function render(container, appContext) {
   const evaluatedBudgets = evaluateBudgets(budgets, transactions, currentMonth);
 
   const userName = settings.name || 'Suryansh Dixit';
+  const firstName = userName.trim().split(/\s+/)[0] || 'Suryansh';
   const isLiveCloudAi = isSupabaseConfigured();
 
-  // Ensure an active conversation exists
   let conversations = listConversations(scopeId);
   if (!activeConversationId || !getConversation(activeConversationId, scopeId)) {
     if (conversations.length > 0) {
       activeConversationId = conversations[0].id;
     } else {
       const created = createConversation(scopeId, 'New Conversation');
-      appendMessage(
-        created.id,
-        {
-          role: 'assistant',
-          content: `Hello ${userName}. I am Ruppee Agent, grounded in your ${monthLabel} ledger (${monthTx.length} transactions this month, ${formatINR(allTimeTotals.balance)} net balance). Ask me about your spending, budgets, comparisons, or ask me to log a transaction.`
-        },
-        scopeId
-      );
       activeConversationId = created.id;
       conversations = listConversations(scopeId);
     }
@@ -120,158 +148,192 @@ export function render(container, appContext) {
         : 'badge-warning';
 
   container.innerHTML = `
-    <div class="assistant-layout stagger-grid">
-      <section class="glass-card assistant-workspace" aria-label="Ruppee Agent workspace">
-        <div class="card-header" style="border-block-end: 1px solid var(--border-hairline); padding-block-end: var(--space-3);">
-          <div class="cluster" style="gap: var(--space-3);">
-            <span class="kpi-icon" aria-hidden="true">${getNavIcon('assistant', 18)}</span>
+    <div class="ai-page-grid">
+      <section class="glass-card ai-main-panel" aria-label="Ruppee Agent conversation">
+        <header class="ai-panel-header">
+          <div class="ai-identity">
+            <span class="ai-identity-mark" aria-hidden="true">${getNavIcon('assistant', 18)}</span>
             <div>
-              <h2 class="card-title">Ruppee Agent</h2>
-              <p class="card-subtitle">Context-aware financial intelligence · ${escapeHtml(monthLabel)}</p>
+              <div class="cluster" style="gap: 8px;">
+                <h1 class="ai-title">Ruppee Agent</h1>
+                <span class="badge ${isLiveCloudAi ? 'badge-safe' : 'badge-neutral'}">
+                  ${isLiveCloudAi ? 'Live AI' : 'Local Engine'}
+                </span>
+              </div>
+              <p class="card-subtitle">Grounded in your ${escapeHtml(monthLabel)} ledger · ${monthTx.length} transactions</p>
             </div>
           </div>
-          <div class="cluster" style="gap: var(--space-2);">
-            ${
-              isLiveCloudAi
-                ? `<span class="badge badge-safe">Live Cloud AI</span>`
-                : `<a href="#settings" class="badge badge-warning" title="Sign in with Supabase Sync to enable live Gemini/Groq">Local Mode · Sign in for Live AI</a>`
-            }
+
+          <div class="ai-header-controls">
+            <select id="ai-conv-select" class="ref-period-select" aria-label="Select conversation"></select>
             <button type="button" class="btn btn-secondary btn-sm" id="ai-new-conv-btn">New Chat</button>
-            <button type="button" class="btn btn-ghost btn-sm" id="ai-delete-conv-btn" title="Delete current conversation">Delete</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="ai-delete-conv-btn" aria-label="Delete conversation" title="Delete conversation">
+              ${getNavIcon('trash', 15)}
+            </button>
           </div>
-        </div>
+        </header>
 
-        <div class="assistant-conv-bar" id="ai-conv-bar" aria-label="Conversation history"></div>
+        <div id="ai-messages" class="ai-messages-scroll" aria-live="polite"></div>
 
-        <div id="ai-messages" class="assistant-messages" aria-live="polite"></div>
-
-        <div class="assistant-suggestions" aria-label="Suggested financial questions">
-          ${SUGGESTED_PROMPTS.map(
-            (prompt) => `<button type="button" class="assistant-chip" data-ai-prompt="${escapeHtml(prompt)}">${escapeHtml(prompt)}</button>`
-          ).join('')}
-        </div>
-
-        <form id="ai-composer-form" class="assistant-composer">
+        <form id="ai-composer-form" class="ai-composer">
           <label for="ai-input" class="visually-hidden">Ask Ruppee Agent</label>
           <input
             id="ai-input"
             type="text"
-            class="input"
-            placeholder="Ask Ruppee Agent about spending, budgets, or say 'add expense 250 for coffee in Food'..."
+            class="ai-composer-input"
+            placeholder="Ask about your spending, budgets, or say 'add expense 250 for coffee in Food'..."
             autocomplete="off"
-            style="flex: 1;"
           />
-          <button type="button" class="btn btn-secondary" id="ai-stop-btn" hidden>Stop</button>
-          <button type="submit" class="btn btn-primary" id="ai-send-btn">
-            ${getNavIcon('send', 15)}
-            <span>Ask</span>
+          <button type="button" class="btn btn-secondary btn-sm" id="ai-stop-btn" hidden>Stop</button>
+          <button type="submit" class="btn btn-primary btn-sm" id="ai-send-btn">
+            ${getNavIcon('send', 14)}
+            <span>Send</span>
           </button>
         </form>
       </section>
 
-      <aside class="stack" aria-label="Financial health and overview">
-        <section class="glass-card">
-          <div class="card-header">
+      <aside class="ai-side-rail" aria-label="Financial health overview">
+        <section class="glass-card ai-rail-card">
+          <div class="ref-card-header">
             <div>
               <h2 class="card-title">Financial Health</h2>
-              <p class="card-subtitle">${escapeHtml(monthLabel)} overview</p>
+              <p class="card-subtitle">${escapeHtml(monthLabel)} snapshot</p>
             </div>
             <span class="badge ${healthBadgeClass}">${healthLabel}</span>
           </div>
-          <div class="card-body stack" style="gap: var(--space-4);">
-            <div class="stack" style="gap: var(--space-2);">
-              <div class="toolbar">
-                <span style="font-size: var(--text-xs); color: var(--text-secondary);">Monthly Savings Rate</span>
-                <span class="tabular-nums" style="font-size: var(--text-sm); font-weight: var(--font-semibold); color: var(--text-primary);">${monthTotals.savingsRate}%</span>
+          <div class="ref-card-body stack" style="gap: var(--space-3);">
+            <div class="ai-stat-pair">
+              <div class="ai-stat-box">
+                <span class="ai-stat-label">Net Balance</span>
+                <span class="ai-stat-val tabular-nums">${escapeHtml(formatINR(allTimeTotals.balance))}</span>
+              </div>
+              <div class="ai-stat-box">
+                <span class="ai-stat-label">Savings Rate</span>
+                <span class="ai-stat-val tabular-nums">${monthTotals.savingsRate}%</span>
+              </div>
+            </div>
+
+            <div class="stack" style="gap: 6px;">
+              <div class="toolbar" style="font-size: var(--text-xs); color: var(--text-secondary);">
+                <span>Income vs Expense</span>
+                <span class="tabular-nums">
+                  <span class="amount-income">+${escapeHtml(formatCompactINR(monthTotals.income))}</span>
+                  ·
+                  <span class="amount-expense">-${escapeHtml(formatCompactINR(monthTotals.expense))}</span>
+                </span>
               </div>
               <div class="progress-bar" role="progressbar" aria-valuenow="${Math.round(savingsPct)}" aria-valuemin="0" aria-valuemax="100" aria-label="Monthly savings rate">
                 <div class="progress-fill ${monthTotals.savingsRate >= 20 ? 'safe' : 'warning'}" style="width: ${savingsPct}%;"></div>
               </div>
             </div>
 
-            <div class="grid-2" style="gap: var(--space-3);">
-              <div class="insight-card" style="padding: var(--space-3);">
-                <span style="font-size: var(--text-xs); color: var(--text-secondary);">Monthly Income</span>
-                <span class="tabular-nums amount-income" style="font-size: var(--text-base); font-weight: var(--font-bold);">${escapeHtml(formatCompactINR(monthTotals.income))}</span>
-              </div>
-              <div class="insight-card" style="padding: var(--space-3);">
-                <span style="font-size: var(--text-xs); color: var(--text-secondary);">Monthly Expenses</span>
-                <span class="tabular-nums amount-expense" style="font-size: var(--text-base); font-weight: var(--font-bold);">${escapeHtml(formatCompactINR(monthTotals.expense))}</span>
-              </div>
-            </div>
-
-            <div class="toolbar" style="padding-block-start: var(--space-2); border-block-start: 1px solid var(--border-hairline); font-size: var(--text-xs); color: var(--text-secondary);">
-              <span>Budgets</span>
-              <span class="tabular-nums">${safeCount} safe · ${warnCount} watch · ${exceededCount} exceeded</span>
+            <div class="ai-budget-summary tabular-nums">
+              <span>Budgets:</span>
+              <span>${safeCount} safe · ${warnCount} watch · ${exceededCount} exceeded</span>
             </div>
           </div>
         </section>
 
-        <section class="glass-panel" style="padding: var(--space-5);">
-          <div class="toolbar" style="margin-block-end: var(--space-3);">
-            <h2 class="card-title">Top Spending Categories</h2>
-            <a href="#reports" class="btn btn-ghost btn-sm">Reports</a>
+        <section class="glass-card ai-rail-card">
+          <div class="ref-card-header">
+            <h2 class="card-title">Top Categories</h2>
+            <a href="#reports" class="ref-view-all">Reports ${getNavIcon('arrow-right', 13)}</a>
           </div>
-          ${
-            categoryBreakdown.length === 0
-              ? `<p style="font-size: var(--text-sm); color: var(--text-secondary);">No expenses recorded for ${escapeHtml(monthLabel)}.</p>`
-              : `
-                <ul class="donut-legend-list">
-                  ${categoryBreakdown
-                    .slice(0, 4)
-                    .map(
-                      (item) => `
-                        <li class="donut-legend-row">
-                          <span style="color: var(--text-primary); font-weight: var(--font-medium);">${escapeHtml(item.category)}</span>
-                          <span class="tabular-nums" style="color: var(--text-secondary);">${escapeHtml(formatINR(item.total))} (${item.percentage}%)</span>
-                        </li>
-                      `
-                    )
-                    .join('')}
-                </ul>
-              `
-          }
+          <div class="ref-card-body">
+            ${
+              categoryBreakdown.length === 0
+                ? `<p style="font-size: var(--text-xs); color: var(--text-secondary);">No expenses recorded in ${escapeHtml(monthLabel)}.</p>`
+                : `
+                  <ul class="ref-donut-legend">
+                    ${categoryBreakdown
+                      .slice(0, 5)
+                      .map(
+                        (item, idx) => `
+                          <li class="ref-donut-legend-row">
+                            <div class="ref-donut-legend-left">
+                              <span class="donut-legend-dot" style="background: ${DONUT_COLORS[idx % DONUT_COLORS.length]};" aria-hidden="true"></span>
+                              <span class="ref-donut-cat">${escapeHtml(item.category)}</span>
+                            </div>
+                            <div class="ref-donut-legend-right tabular-nums">
+                              <span class="ref-donut-amt">${escapeHtml(formatCompactINR(item.total))}</span>
+                              <span class="ref-donut-pct">${item.percentage}%</span>
+                            </div>
+                          </li>
+                        `
+                      )
+                      .join('')}
+                  </ul>
+                `
+            }
+          </div>
         </section>
 
-        <section class="glass-card">
-          <div class="card-body stack" style="gap: var(--space-2); padding-block: var(--space-4);">
-            <span style="font-size: var(--text-xs); font-weight: var(--font-semibold); color: var(--text-secondary); text-transform: uppercase; letter-spacing: var(--tracking-wide);">Quick Navigation</span>
-            <div class="cluster" style="gap: var(--space-2);">
-              <a href="#transactions" class="btn btn-secondary btn-sm">Transactions</a>
-              <a href="#budgets" class="btn btn-secondary btn-sm">Budgets</a>
-              <a href="#settings" class="btn btn-secondary btn-sm">AI Settings</a>
-            </div>
+        <section class="glass-card ai-rail-card">
+          <div class="ref-card-header" style="padding-block-end: var(--space-2);">
+            <h2 class="card-title">Quick Links</h2>
+          </div>
+          <div class="ref-card-body cluster" style="gap: var(--space-2);">
+            <a href="#transactions" class="btn btn-secondary btn-sm">Transactions</a>
+            <a href="#budgets" class="btn btn-secondary btn-sm">Budgets</a>
+            <a href="#settings" class="btn btn-secondary btn-sm">AI Settings</a>
           </div>
         </section>
       </aside>
     </div>
   `;
 
-  const convBarEl = container.querySelector('#ai-conv-bar');
+  const convSelectEl = container.querySelector('#ai-conv-select');
   const messagesEl = container.querySelector('#ai-messages');
   const formEl = container.querySelector('#ai-composer-form');
   const inputEl = container.querySelector('#ai-input');
   const sendBtn = container.querySelector('#ai-send-btn');
   const stopBtn = container.querySelector('#ai-stop-btn');
 
-  function renderConversationBar() {
-    if (!convBarEl) return;
+  function renderConversationSelector() {
+    if (!convSelectEl) return;
     const list = listConversations(scopeId);
-    convBarEl.innerHTML = list
-      .slice(0, 6)
-      .map((c) => {
-        const isActive = c.id === activeConversationId;
-        return `<button type="button" class="assistant-chip ${isActive ? 'active' : ''}" data-conv-id="${escapeHtml(c.id)}">${escapeHtml(c.title)}</button>`;
-      })
+    convSelectEl.innerHTML = list
+      .map(
+        (c) =>
+          `<option value="${escapeHtml(c.id)}" ${c.id === activeConversationId ? 'selected' : ''}>${escapeHtml(c.title)}</option>`
+      )
       .join('');
+  }
 
-    convBarEl.querySelectorAll('[data-conv-id]').forEach((btn) => {
+  function renderWelcomeState() {
+    const welcome = document.createElement('div');
+    welcome.className = 'ai-welcome-state';
+    welcome.innerHTML = `
+      <div class="ai-welcome-hero">
+        <span class="ai-welcome-badge">${getNavIcon('assistant', 20)}</span>
+        <h2 class="ai-welcome-title">${escapeHtml(getGreeting())}, ${escapeHtml(firstName)}</h2>
+        <p class="ai-welcome-sub">
+          Ask me anything about your ${escapeHtml(monthLabel)} cashflow, spending spikes, category budgets, or log a new transaction.
+        </p>
+      </div>
+      <div class="ai-prompt-grid">
+        ${PROMPT_CARDS.map(
+          (card) => `
+            <button type="button" class="ai-prompt-card" data-ai-prompt="${escapeHtml(card.prompt)}">
+              <span class="ai-prompt-icon" aria-hidden="true">${getNavIcon(card.icon, 16)}</span>
+              <div class="ai-prompt-copy">
+                <span class="ai-prompt-title">${escapeHtml(card.title)}</span>
+                <span class="ai-prompt-desc">${escapeHtml(card.desc)}</span>
+              </div>
+            </button>
+          `
+        ).join('')}
+      </div>
+    `;
+
+    welcome.querySelectorAll('[data-ai-prompt]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        activeConversationId = btn.getAttribute('data-conv-id');
-        renderConversationBar();
-        renderMessages();
+        const prompt = btn.getAttribute('data-ai-prompt');
+        if (prompt) handleSend(prompt);
       });
     });
+
+    return welcome;
   }
 
   function renderMessages() {
@@ -280,31 +342,34 @@ export function render(container, appContext) {
     const msgs = conv?.messages || [];
     messagesEl.innerHTML = '';
 
+    if (msgs.length === 0 && !isGenerating) {
+      messagesEl.appendChild(renderWelcomeState());
+      return;
+    }
+
     for (const msg of msgs) {
-      const wrapper = document.createElement('div');
-      wrapper.className = `assistant-msg ${msg.role === 'user' ? 'assistant-msg--user' : 'assistant-msg--ai'}`;
+      const row = document.createElement('div');
+      row.className = `ai-msg-row ${msg.role === 'user' ? 'ai-msg-row--user' : 'ai-msg-row--assistant'}`;
 
       const bubble = document.createElement('div');
-      bubble.className = 'assistant-bubble';
+      bubble.className = 'ai-msg-bubble';
       bubble.innerHTML = formatMessageHtml(msg.content);
-      wrapper.appendChild(bubble);
+      row.appendChild(bubble);
 
       if (msg.role === 'assistant') {
-        const metaRow = document.createElement('div');
-        metaRow.className = 'assistant-msg-actions';
+        const actions = document.createElement('div');
+        actions.className = 'ai-msg-actions';
 
         if (msg.fallbackUsed) {
           const note = document.createElement('span');
           note.className = 'badge badge-neutral';
-          note.textContent = 'Backup response mode used';
-          metaRow.appendChild(note);
+          note.textContent = 'Backup mode';
+          actions.appendChild(note);
         }
 
         const copyBtn = document.createElement('button');
         copyBtn.type = 'button';
-        copyBtn.className = 'btn btn-ghost btn-sm';
-        copyBtn.style.minBlockSize = '24px';
-        copyBtn.style.padding = '0 8px';
+        copyBtn.className = 'ai-action-link';
         copyBtn.textContent = 'Copy';
         copyBtn.addEventListener('click', async () => {
           try {
@@ -314,24 +379,20 @@ export function render(container, appContext) {
             showToast('Could not copy to clipboard', 'error');
           }
         });
-        metaRow.appendChild(copyBtn);
+        actions.appendChild(copyBtn);
 
         const retryBtn = document.createElement('button');
         retryBtn.type = 'button';
-        retryBtn.className = 'btn btn-ghost btn-sm';
-        retryBtn.style.minBlockSize = '24px';
-        retryBtn.style.padding = '0 8px';
+        retryBtn.className = 'ai-action-link';
         retryBtn.textContent = 'Retry';
         retryBtn.addEventListener('click', () => {
           const idx = msgs.indexOf(msg);
           const prevUser = msgs.slice(0, idx).reverse().find((m) => m.role === 'user');
-          if (prevUser) {
-            handleSend(prevUser.content);
-          }
+          if (prevUser) handleSend(prevUser.content);
         });
-        metaRow.appendChild(retryBtn);
+        actions.appendChild(retryBtn);
 
-        wrapper.appendChild(metaRow);
+        row.appendChild(actions);
       }
 
       if (msg.pendingAction && msg.pendingAction.valid) {
@@ -356,7 +417,7 @@ export function render(container, appContext) {
               : `<span class="badge ${status === 'approved' ? 'badge-safe' : 'badge-neutral'}">${status === 'approved' ? 'Executed' : 'Cancelled'}</span>`
           }
         `;
-        wrapper.appendChild(card);
+        row.appendChild(card);
       }
 
       if (msg.chart) {
@@ -364,9 +425,9 @@ export function render(container, appContext) {
         const chartId = `ai-inline-chart-${inlineChartCounter}`;
         const chartBox = document.createElement('div');
         chartBox.className = 'assistant-chart-box';
-        chartBox.innerHTML = `<canvas id="${chartId}" aria-label="Ruppee Agent financial chart"></canvas>`;
-        wrapper.appendChild(chartBox);
-        messagesEl.appendChild(wrapper);
+        chartBox.innerHTML = `<canvas id="${chartId}" aria-label="Ruppee Agent chart"></canvas>`;
+        row.appendChild(chartBox);
+        messagesEl.appendChild(row);
 
         if (msg.chart === 'doughnut') {
           renderCategoryDoughnut(chartId, categoryBreakdown, categories, { showLegend: true });
@@ -374,8 +435,15 @@ export function render(container, appContext) {
           renderMonthlyBarChart(chartId, monthlyTrend, { legendPosition: 'top' });
         }
       } else {
-        messagesEl.appendChild(wrapper);
+        messagesEl.appendChild(row);
       }
+    }
+
+    if (isGenerating) {
+      const thinking = document.createElement('div');
+      thinking.className = 'ai-msg-row ai-msg-row--assistant';
+      thinking.innerHTML = `<div class="ai-msg-bubble ai-thinking">Analyzing your ${escapeHtml(monthLabel)} ledger...</div>`;
+      messagesEl.appendChild(thinking);
     }
 
     messagesEl.querySelectorAll('[data-approve-msg]').forEach((btn) => {
@@ -387,11 +455,7 @@ export function render(container, appContext) {
           btn.disabled = true;
           const result = await executeApprovedWriteTool(target.pendingAction);
           updateMessageActionStatus(activeConversationId, msgId, 'approved', result.message);
-          appendMessage(
-            activeConversationId,
-            { role: 'assistant', content: result.message },
-            scopeId
-          );
+          appendMessage(activeConversationId, { role: 'assistant', content: result.message }, scopeId);
           showToast(result.message, 'success');
           await refresh();
         } catch (err) {
@@ -417,16 +481,14 @@ export function render(container, appContext) {
     if (!text) return;
 
     appendMessage(activeConversationId, { role: 'user', content: text }, scopeId);
-    renderConversationBar();
-    renderMessages();
+    renderConversationSelector();
 
-    if (activeAbortController) {
-      activeAbortController.abort();
-    }
+    if (activeAbortController) activeAbortController.abort();
     activeAbortController = new AbortController();
-
+    isGenerating = true;
     sendBtn.disabled = true;
     stopBtn.hidden = false;
+    renderMessages();
 
     const conv = getConversation(activeConversationId, scopeId);
     const history = toProviderHistory(conv?.messages || []);
@@ -457,7 +519,6 @@ export function render(container, appContext) {
         },
         scopeId
       );
-      renderMessages();
     } catch (err) {
       if (err?.name === 'AbortError') {
         showToast('Request cancelled', 'info');
@@ -466,13 +527,20 @@ export function render(container, appContext) {
       }
     } finally {
       activeAbortController = null;
+      isGenerating = false;
       sendBtn.disabled = false;
       stopBtn.hidden = true;
+      renderMessages();
     }
   }
 
-  renderConversationBar();
+  renderConversationSelector();
   renderMessages();
+
+  convSelectEl?.addEventListener('change', (e) => {
+    activeConversationId = e.target.value;
+    renderMessages();
+  });
 
   formEl?.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -483,30 +551,13 @@ export function render(container, appContext) {
   });
 
   stopBtn?.addEventListener('click', () => {
-    if (activeAbortController) {
-      activeAbortController.abort();
-    }
-  });
-
-  container.querySelectorAll('[data-ai-prompt]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const prompt = btn.getAttribute('data-ai-prompt');
-      if (prompt) handleSend(prompt);
-    });
+    if (activeAbortController) activeAbortController.abort();
   });
 
   container.querySelector('#ai-new-conv-btn')?.addEventListener('click', () => {
     const created = createConversation(scopeId, 'New Conversation');
-    appendMessage(
-      created.id,
-      {
-        role: 'assistant',
-        content: `Started a fresh conversation for ${monthLabel}. Ask me anything about your RupeeOS ledger.`
-      },
-      scopeId
-    );
     activeConversationId = created.id;
-    renderConversationBar();
+    renderConversationSelector();
     renderMessages();
   });
 
@@ -521,7 +572,7 @@ export function render(container, appContext) {
     deleteConversation(activeConversationId, scopeId);
     const remaining = listConversations(scopeId);
     activeConversationId = remaining[0]?.id || null;
-    renderConversationBar();
+    renderConversationSelector();
     renderMessages();
     showToast('Conversation deleted', 'info');
   });

@@ -74,7 +74,7 @@ export function setTheme(nextTheme) {
   }
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) {
-    meta.setAttribute('content', theme === 'light' ? '#F1F3F7' : '#08090C');
+    meta.setAttribute('content', theme === 'light' ? '#EBF1FA' : '#070D1A');
   }
   updateThemeToggleUi(theme);
   renderActivePage();

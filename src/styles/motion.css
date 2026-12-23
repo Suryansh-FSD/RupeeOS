@@ -1,13 +1,12 @@
 /* ==========================================================================
-   RupeeOS Motion Design System
-   Restrained, GPU-composited transitions with zero glow/bounce/shimmer
-   and full prefers-reduced-motion respect.
+   RupeeOS Liquid Glass Motion System
+   Smooth 200-320ms transitions · Subtle hover elevation · Reduced-motion safe
    ========================================================================== */
 
 @keyframes rupeeFadeUp {
   from {
     opacity: 0;
-    transform: translate3d(0, 8px, 0);
+    transform: translate3d(0, 10px, 0);
   }
   to {
     opacity: 1;
@@ -18,7 +17,7 @@
 @keyframes rupeeScaleIn {
   from {
     opacity: 0;
-    transform: scale(0.98);
+    transform: scale(0.975);
   }
   to {
     opacity: 1;
@@ -27,18 +26,14 @@
 }
 
 @keyframes rupeeOrbitSpin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
 }
 
 @keyframes rupeeToastIn {
   from {
     opacity: 0;
-    transform: translate3d(0, 8px, 0);
+    transform: translate3d(0, 10px, 0);
   }
   to {
     opacity: 1;
@@ -47,21 +42,17 @@
 }
 
 @keyframes rupeeBackdropIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .page-enter {
-    animation: rupeeFadeUp 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation: rupeeFadeUp 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
   .stagger-grid > * {
-    animation: rupeeFadeUp 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation: rupeeFadeUp 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
   .stagger-grid > *:nth-child(1) { animation-delay: 0ms; }
@@ -73,7 +64,6 @@
   .stagger-grid > *:nth-child(n + 7) { animation-delay: 175ms; }
 }
 
-/* Initial Loading Screen */
 .loading-screen {
   position: fixed;
   inset: 0;
@@ -83,12 +73,12 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-4, 1rem);
-  background-color: var(--bg-primary, #080D19);
+  background: var(--bg-wallpaper, #070D1A);
   opacity: 1;
   visibility: visible;
   transition:
-    opacity 260ms cubic-bezier(0.16, 1, 0.3, 1),
-    visibility 260ms cubic-bezier(0.16, 1, 0.3, 1);
+    opacity 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 280ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .loading-screen--hidden {
@@ -110,8 +100,8 @@
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.08);
-  border-top-color: var(--accent-primary, #A78BFA);
+  border: 2px solid rgba(56, 189, 248, 0.16);
+  border-top-color: var(--accent-primary, #38BDF8);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -127,44 +117,56 @@
   justify-content: center;
   width: 44px;
   height: 44px;
-  border-radius: 10px;
-  background-color: var(--accent-secondary, #8B7CE8);
+  border-radius: 12px;
+  background-color: var(--btn-primary-bg, #2563EB);
   color: #FFFFFF;
   font-family: var(--font-mono, monospace);
   font-weight: 700;
   font-size: 1.25rem;
+  box-shadow: 0 8px 24px rgba(37, 99, 235, 0.32);
 }
 
-/* Restrained Button Press & Card Transitions */
 .btn:active:not(:disabled) {
   transform: scale(0.985);
 }
 
 .kpi-card,
 .glass-panel,
+.glass-card,
+.debit-card,
 .card {
   transition:
+    transform var(--transition-base),
     border-color var(--transition-fast),
     background-color var(--transition-fast),
-    box-shadow var(--transition-fast);
+    box-shadow var(--transition-base);
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .kpi-card:hover,
+  .glass-card:hover,
+  .debit-card:hover {
+    transform: translate3d(0, -1px, 0);
+    box-shadow: var(--shadow-md);
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
   dialog.rupee-dialog[open] {
-    animation: rupeeScaleIn 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation: rupeeScaleIn 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
   dialog.rupee-dialog[open]::backdrop {
-    animation: rupeeBackdropIn 160ms ease-out both;
+    animation: rupeeBackdropIn 180ms ease-out both;
   }
 
   .toast {
-    animation: rupeeToastIn 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation: rupeeToastIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 }
 
 .progress-fill {
-  transition: width 420ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: width 460ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -6,7 +6,7 @@
       "path": "/Users/suryanshdixit/Desktop/Rupee OS/docs/ARCHITECTURE.md",
       "pinnedBy": "auto:spec",
       "note": "Architecture spec (docs)",
-      "pinnedAt": 1797921037167,
+      "pinnedAt": 1797997028022,
       "auto": "spec",
       "role": "spec"
     },
@@ -14,7 +14,7 @@
       "path": "/Users/suryanshdixit/Desktop/Rupee OS/README.md",
       "pinnedBy": "auto:spec",
       "note": "Project README",
-      "pinnedAt": 1797921037167,
+      "pinnedAt": 1797997028021,
       "auto": "spec",
       "role": "spec"
     },
@@ -22,23 +22,16 @@
       "path": "/Users/suryanshdixit/Desktop/Rupee OS/supabase/README.md",
       "pinnedBy": "auto:spec",
       "note": "Project README (supabase)",
-      "pinnedAt": 1797921037167,
+      "pinnedAt": 1797997028022,
       "auto": "spec",
       "role": "spec"
     },
     {
-      "path": "/Users/suryanshdixit/Desktop/Rupee OS/.env.local",
-      "pinnedBy": "auto:editor",
-      "pinnedAt": 1797921450557,
-      "auto": "dwell",
-      "expiresAt": 1797925050557
-    },
-    {
       "path": "/Users/suryanshdixit/Desktop/Rupee OS/package-lock.json",
       "pinnedBy": "auto:editor",
-      "pinnedAt": 1797921811022,
+      "pinnedAt": 1797997327374,
       "auto": "dwell",
-      "expiresAt": 1797925411022
+      "expiresAt": 1798000927373
     }
   ],
   "skills": [
@@ -128,7 +121,7 @@
       "sourceUri": "/Users/suryanshdixit/.gemini/skills/accidental-data-loss-prevention/SKILL.md",
       "origin": "gemini-skill",
       "scope": "global",
-      "updatedAt": 1797916630277
+      "updatedAt": 1797997027684
     },
     {
       "id": "global:gemini-skill.gcloud_dataproc",
@@ -461,5 +454,5 @@
       "updatedAt": 1797870224813
     }
   ],
-  "updatedAt": 1797921811022
+  "updatedAt": 1797997327374
 }

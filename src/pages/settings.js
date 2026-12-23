@@ -9,18 +9,12 @@ import {
   STORAGE_KEYS
 } from '../services/storageService.js';
 import { isSupabaseConfigured } from '../services/supabaseClient.js';
-import {
-  resendVerificationEmail,
-  resetPassword,
-  signIn,
-  signInWithGoogle,
-  signOut,
-  signUp
-} from '../services/authService.js';
+import { signOut } from '../services/authService.js';
 import { runIntegrationHealthCheck } from '../services/healthService.js';
 import { fetchINRReferenceRates } from '../services/currencyService.js';
 import { getAAProviderStatus } from '../services/bankIntegrationService.js';
 import { confirmAction, openModal } from '../components/modal.js';
+import { openAuthModal } from '../components/authModal.js';
 import { showToast } from '../components/toast.js';
 import { downloadTextFile, openCsvImportModal } from './transactions.js';
 import { getNavIcon } from '../components/icons.js';
