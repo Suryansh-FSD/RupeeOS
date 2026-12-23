@@ -6,7 +6,7 @@
       "path": "/Users/suryanshdixit/Desktop/Rupee OS/docs/ARCHITECTURE.md",
       "pinnedBy": "auto:spec",
       "note": "Architecture spec (docs)",
-      "pinnedAt": 1797997028022,
+      "pinnedAt": 1797999563272,
       "auto": "spec",
       "role": "spec"
     },
@@ -14,7 +14,7 @@
       "path": "/Users/suryanshdixit/Desktop/Rupee OS/README.md",
       "pinnedBy": "auto:spec",
       "note": "Project README",
-      "pinnedAt": 1797997028021,
+      "pinnedAt": 1797999563272,
       "auto": "spec",
       "role": "spec"
     },
@@ -22,16 +22,9 @@
       "path": "/Users/suryanshdixit/Desktop/Rupee OS/supabase/README.md",
       "pinnedBy": "auto:spec",
       "note": "Project README (supabase)",
-      "pinnedAt": 1797997028022,
+      "pinnedAt": 1797999563272,
       "auto": "spec",
       "role": "spec"
-    },
-    {
-      "path": "/Users/suryanshdixit/Desktop/Rupee OS/package-lock.json",
-      "pinnedBy": "auto:editor",
-      "pinnedAt": 1797997327374,
-      "auto": "dwell",
-      "expiresAt": 1798000927373
     }
   ],
   "skills": [
@@ -454,5 +447,5 @@
       "updatedAt": 1797870224813
     }
   ],
-  "updatedAt": 1797997327374
+  "updatedAt": 1798000927619
 }

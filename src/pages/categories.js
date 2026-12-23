@@ -3,7 +3,7 @@ import { validateCategory } from '../utils/validators.js';
 import { deleteCategory, saveCategory } from '../services/storageService.js';
 import { confirmAction, openModal } from '../components/modal.js';
 import { showToast } from '../components/toast.js';
-import { getEmptyStateIllustration, getNavIcon } from '../components/icons.js';
+import { getCategoryIconSvg, getEmptyStateIllustration, getNavIcon } from '../components/icons.js';
 
 const viewState = {
   typeFilter: 'all'
@@ -212,8 +212,9 @@ export function render(container, appContext) {
             <div class="cluster" style="gap: var(--space-3);">
               <span
                 aria-hidden="true"
-                style="display: grid; place-items: center; width: 38px; height: 38px; border-radius: var(--radius-md); background-color: ${escapeHtml(cat.color)}20; border: 1px solid ${escapeHtml(cat.color)}40; font-size: 1.2rem;"
-              >${escapeHtml(cat.icon || '📦')}</span>
+                class="ref-budget-icon"
+                style="width: 38px; height: 38px; border-radius: var(--radius-md);"
+              >${getCategoryIconSvg(cat.name, 18)}</span>
               <div>
                 <h2 class="card-title">${escapeHtml(cat.name)}</h2>
                 <div class="cluster" style="gap: 6px; margin-top: 2px;">

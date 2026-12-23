@@ -23,7 +23,7 @@ import {
 } from '../components/charts.js';
 import { downloadTextFile } from './transactions.js';
 import { showToast } from '../components/toast.js';
-import { getEmptyStateIllustration, getNavIcon } from '../components/icons.js';
+import { getCategoryIconSvg, getEmptyStateIllustration, getNavIcon } from '../components/icons.js';
 
 const viewState = {
   selectedMonth: getCurrentMonth()
@@ -78,15 +78,11 @@ export function render(container, appContext) {
             <tbody>
               ${categoryBreakdown
                 .map((item) => {
-                  const cat = categoryMap.get(item.category.toLowerCase());
-                  const icon = cat?.icon || '📦';
-                  const color = cat?.color || '#64748b';
                   return `
                     <tr>
                       <td data-label="Category">
                         <span class="cluster" style="gap: var(--space-2);">
-                          <span aria-hidden="true" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${escapeHtml(color)};"></span>
-                          <span aria-hidden="true">${escapeHtml(icon)}</span>
+                          <span class="ref-budget-icon" aria-hidden="true">${getCategoryIconSvg(item.category, 14)}</span>
                           <strong>${escapeHtml(item.category)}</strong>
                         </span>
                       </td>

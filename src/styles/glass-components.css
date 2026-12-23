@@ -1,19 +1,19 @@
 /* ==========================================================================
-   RupeeOS Reusable Monochrome Liquid Glass Component System
-   Adapted from MIT-licensed Uiverse.io components into one cohesive system.
+   RupeeOS Reusable Monochrome Liquid Glass Component System (13 Components)
+   Adapted from MIT-licensed Uiverse.io components · Google Sans Typography
    ========================================================================== */
 
 /* --------------------------------------------------------------------------
-   1. GlassCard (adapted from Uiverse.io by 05akalan57 / thin-sloth-31, MIT)
-   Layered monochrome glass surface with soft top-left white specular glow.
+   1. GlassCard (Uiverse: 05akalan57/thin-sloth-31, MIT)
    -------------------------------------------------------------------------- */
 .glass-card {
   position: relative;
   overflow: hidden;
-  border-radius: var(--radius-xl);
-  background: var(--surface-glass);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
+  border-radius: var(--r-card);
+  padding: var(--space-5);
+  background: var(--surface-card);
+  backdrop-filter: blur(18px) saturate(120%);
+  -webkit-backdrop-filter: blur(18px) saturate(120%);
   border: 1px solid var(--border-glass);
   box-shadow: var(--shadow-sm);
   transition:
@@ -28,9 +28,9 @@
   position: absolute;
   width: 220px;
   height: 180px;
-  left: -90px;
-  top: -90px;
-  background: rgba(255, 255, 255, 0.14);
+  left: -95px;
+  top: -95px;
+  background: rgba(255, 255, 255, 0.12);
   filter: blur(48px);
   pointer-events: none;
   z-index: 0;
@@ -46,40 +46,45 @@
 }
 
 .glass-card--interactive:hover {
-  transform: translateY(-3px);
+  transform: translateY(-2px);
   border-color: var(--border-strong);
   box-shadow: var(--shadow-md);
 }
 
-.glass-card--elevated {
-  background: var(--surface-raised);
+.glass-card--panel {
+  border-radius: var(--r-panel);
+  padding: var(--space-6);
+  background: var(--surface-panel);
+  border-color: var(--border-panel);
+  backdrop-filter: blur(26px) saturate(125%);
+  -webkit-backdrop-filter: blur(26px) saturate(125%);
   box-shadow: var(--shadow-md);
 }
 
 /* --------------------------------------------------------------------------
-   2. GlassButton (adapted from Uiverse.io by 0x-Sarthak / hungry-penguin-30, MIT)
-   Animated pill/rounded CTA with expanding glass sheen & arrow slide.
+   2. GlassButton & 3. GlassIconButton (Uiverse: 0x-Sarthak/hungry-penguin-30, MIT)
    -------------------------------------------------------------------------- */
 .glass-btn {
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
-  padding: 0.65rem 1.35rem;
-  border-radius: var(--radius-full);
+  gap: var(--space-2);
+  height: var(--h-btn-md);
+  padding: 0 var(--space-4);
+  border-radius: var(--r-control);
   font-family: var(--font-sans);
-  font-size: 0.9rem;
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  font-size: var(--type-button);
+  font-weight: 500;
+  letter-spacing: -0.005em;
   text-decoration: none;
   cursor: pointer;
   overflow: hidden;
   border: 1px solid var(--border-glass);
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.07);
   color: var(--text-primary);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   box-shadow: var(--glass-highlight);
   transition:
     transform var(--transition-fast),
@@ -101,74 +106,171 @@
   width: 0;
   height: 100%;
   border-radius: inherit;
-  background: rgba(255, 255, 255, 0.12);
-  transition: width 360ms cubic-bezier(0.22, 1, 0.36, 1);
+  background: rgba(255, 255, 255, 0.10);
+  transition: width 320ms cubic-bezier(0.22, 1, 0.36, 1);
   pointer-events: none;
 }
 
-[data-theme="light"] .glass-btn::before {
-  background: rgba(9, 9, 11, 0.06);
-}
-
-.glass-btn:hover::before {
+.glass-btn:hover:not(:disabled)::before {
   width: 100%;
 }
 
-.glass-btn:hover {
+.glass-btn:hover:not(:disabled) {
   transform: translateY(-1px);
   border-color: var(--border-strong);
 }
 
-.glass-btn:active {
+.glass-btn:active:not(:disabled) {
   transform: scale(0.98);
 }
 
-.glass-btn svg {
-  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.glass-btn:hover svg {
-  transform: translateX(3px);
+.glass-btn:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
 }
 
 .glass-btn--primary {
   background: var(--btn-primary-bg);
   color: var(--btn-primary-text);
   border-color: rgba(255, 255, 255, 0.35);
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.45);
 }
 
 .glass-btn--primary::before {
-  background: rgba(0, 0, 0, 0.08);
-}
-
-[data-theme="light"] .glass-btn--primary::before {
-  background: rgba(255, 255, 255, 0.14);
-}
-
-.glass-btn--primary:hover {
-  background: var(--btn-primary-hover);
-  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  background: rgba(0, 0, 0, 0.07);
 }
 
 .glass-btn--sm {
-  padding: 0.46rem 1rem;
-  font-size: 0.82rem;
+  height: var(--h-btn-sm);
+  padding: 0 var(--space-3);
+  font-size: var(--type-secondary);
 }
 
 .glass-btn--lg {
-  padding: 0.85rem 1.75rem;
-  font-size: 0.96rem;
+  height: var(--h-btn-lg);
+  padding: 0 var(--space-6);
+  border-radius: var(--radius-full);
+}
+
+.glass-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--h-btn-md);
+  height: var(--h-btn-md);
+  padding: 0;
+  border-radius: var(--r-control);
+  border: 1px solid var(--border-glass);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-secondary);
+  cursor: pointer;
+  box-shadow: var(--glass-highlight);
+  transition: transform var(--transition-fast), color var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast);
+}
+
+[data-theme="light"] .glass-icon-btn {
+  background: rgba(255, 255, 255, 0.72);
+}
+
+.glass-icon-btn:hover:not(:disabled) {
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.12);
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+}
+
+.glass-icon-btn:active:not(:disabled) {
+  transform: scale(0.96);
 }
 
 /* --------------------------------------------------------------------------
-   3. GlassSwitch (adapted from Uiverse.io by 3bdel3ziz-T / honest-deer-30, MIT)
-   Monochrome toggle switch for settings and theme controls.
+   4. GlassInput & 5. GlassSearch (Uiverse: Satwinder04/ancient-sloth-30 & 1osm/pretty-frog-15, MIT)
+   -------------------------------------------------------------------------- */
+.glass-input-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.glass-input,
+.glass-select {
+  width: 100%;
+  height: var(--h-input);
+  padding: 0 var(--space-4);
+  border-radius: var(--r-input);
+  border: 1px solid var(--border-glass);
+  background: var(--surface-input);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: var(--type-input);
+  font-weight: 400;
+  outline: none;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.28), var(--glass-highlight);
+  transition: border-color 180ms ease, background-color 180ms ease, box-shadow 180ms ease;
+}
+
+[data-theme="light"] .glass-input,
+[data-theme="light"] .glass-select {
+  box-shadow: inset 0 1px 3px rgba(9, 9, 11, 0.06), var(--glass-highlight);
+}
+
+.glass-input:focus,
+.glass-select:focus {
+  border-color: var(--border-focus);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.09), inset 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+
+.glass-input-highlight {
+  position: absolute;
+  bottom: 0;
+  left: 14px;
+  right: 14px;
+  height: 1.5px;
+  background: var(--text-primary);
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.glass-input:focus + .glass-input-highlight {
+  transform: scaleX(1);
+}
+
+.glass-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: var(--h-input);
+  padding: 0 var(--space-3) 0 var(--space-4);
+  gap: var(--space-2);
+  border-radius: var(--r-input);
+  border: 1px solid var(--border-glass);
+  background: var(--surface-input);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.24), var(--glass-highlight);
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.glass-search:focus-within {
+  border-color: var(--border-focus);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.08);
+}
+
+.glass-search input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: var(--type-input);
+  outline: none;
+}
+
+/* --------------------------------------------------------------------------
+   6. GlassSwitch (Uiverse: 3bdel3ziz-T/honest-deer-30, MIT)
    -------------------------------------------------------------------------- */
 .glass-switch {
-  --sw-dark: #09090B;
-  --sw-gray: #71717A;
-  --sw-light: #F4F4F5;
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -181,12 +283,7 @@
   box-shadow: var(--glass-highlight);
   cursor: pointer;
   user-select: none;
-  transition: background-color 260ms ease, border-color 260ms ease;
-}
-
-[data-theme="light"] .glass-switch {
-  background: rgba(9, 9, 11, 0.08);
-  border-color: rgba(9, 9, 11, 0.16);
+  transition: background-color 240ms ease, border-color 240ms ease;
 }
 
 .glass-switch input {
@@ -200,35 +297,30 @@
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: #A1A1AA;
+  background: var(--text-muted);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
-  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), background-color 240ms ease;
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), background-color 220ms ease;
 }
 
 .glass-switch:has(input:checked) {
   background: rgba(255, 255, 255, 0.22);
-  border-color: rgba(255, 255, 255, 0.42);
-}
-
-[data-theme="light"] .glass-switch:has(input:checked) {
-  background: #09090B;
-  border-color: #09090B;
+  border-color: var(--border-strong);
 }
 
 .glass-switch:has(input:checked) .glass-switch__thumb {
   transform: translateX(24px);
-  background: #FAFAFA;
+  background: var(--text-primary);
 }
 
 /* --------------------------------------------------------------------------
-   4. GlassCheckbox (adapted from Uiverse.io by 010binary / empty-falcon-21, MIT)
-   Monochrome animated SVG checkmark control.
+   7. GlassCheckbox (Uiverse: 010binary/empty-falcon-21, MIT)
    -------------------------------------------------------------------------- */
 .glass-checkbox {
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 0.55rem;
+  gap: var(--space-2);
+  font-size: var(--type-body);
   cursor: pointer;
   user-select: none;
 }
@@ -248,8 +340,8 @@
   height: 20px;
   border-radius: 6px;
   border: 1px solid var(--border-strong);
-  background: rgba(255, 255, 255, 0.05);
-  transition: background-color 200ms ease, border-color 200ms ease, transform 180ms ease;
+  background: var(--surface-input);
+  transition: background-color 180ms ease, border-color 180ms ease;
 }
 
 .glass-checkbox__box svg {
@@ -272,66 +364,126 @@
 }
 
 /* --------------------------------------------------------------------------
-   5. GlassInput & GlassMessageBar (adapted from Uiverse.io by 1osm / pretty-frog-15, MIT)
-   Frosted monochrome input & chat composer bar.
+   8. GlassDropdown
    -------------------------------------------------------------------------- */
-.glass-input {
+.glass-dropdown {
+  position: relative;
+  display: inline-block;
+}
+
+.glass-dropdown-menu {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  right: 0;
+  min-width: 190px;
+  padding: var(--space-2);
+  border-radius: var(--r-card);
+  background: var(--surface-dialog);
+  backdrop-filter: blur(28px);
+  -webkit-backdrop-filter: blur(28px);
+  border: 1px solid var(--border-panel);
+  box-shadow: var(--shadow-lg);
+  z-index: 60;
+}
+
+.glass-dropdown-item {
   width: 100%;
-  padding: 0.65rem 0.9rem;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-glass);
-  background: var(--bg-data);
-  color: var(--text-primary);
-  font-family: var(--font-sans);
-  font-size: var(--text-sm);
-  outline: none;
-  box-shadow: var(--glass-highlight);
-  transition: border-color 180ms ease, background-color 180ms ease, box-shadow 180ms ease;
-}
-
-.glass-input:focus {
-  border-color: var(--border-focus);
-  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.1), var(--glass-highlight);
-}
-
-[data-theme="light"] .glass-input:focus {
-  box-shadow: 0 0 0 3px rgba(9, 9, 11, 0.08), var(--glass-highlight);
-}
-
-.glass-message-bar {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.4rem 0.5rem 0.4rem 0.9rem;
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--border-glass);
-  background: var(--surface-glass);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  box-shadow: var(--glass-highlight);
+  gap: var(--space-2);
+  height: 36px;
+  padding: 0 var(--space-3);
+  border: none;
+  border-radius: var(--r-control);
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: var(--type-body);
+  font-weight: 400;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
 }
 
-.glass-message-bar input,
-.glass-message-bar textarea {
-  flex: 1;
-  border: none;
-  background: transparent;
+.glass-dropdown-item:hover {
+  background: var(--bg-hover);
   color: var(--text-primary);
-  outline: none;
-  font-family: var(--font-sans);
-  font-size: var(--text-sm);
 }
 
 /* --------------------------------------------------------------------------
-   6. GlassLoader (adapted from Uiverse.io by A-nshuman / fluffy-fox-90, MIT)
-   Compact 4-block monochrome staggered pulse loader.
+   9. GlassTooltip (Uiverse: Cksunandh/afraid-snail-51, MIT)
+   -------------------------------------------------------------------------- */
+.glass-tooltip-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.glass-tooltip {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  transform: translate(-50%, 6px);
+  padding: 6px 12px;
+  border-radius: var(--radius-full);
+  background: var(--surface-dialog);
+  border: 1px solid var(--border-panel);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: var(--type-secondary);
+  font-weight: 500;
+  white-space: nowrap;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  box-shadow: var(--shadow-md);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  transition: opacity 180ms ease, transform 200ms cubic-bezier(0.22, 1, 0.36, 1), visibility 180ms ease;
+  z-index: 50;
+}
+
+.glass-tooltip::before {
+  content: "";
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  bottom: -4px;
+  left: 50%;
+  transform: translateX(-50%) rotate(45deg);
+  background: var(--surface-dialog);
+  border-right: 1px solid var(--border-panel);
+  border-bottom: 1px solid var(--border-panel);
+}
+
+.glass-tooltip-wrap:hover .glass-tooltip,
+.glass-tooltip-wrap:focus-within .glass-tooltip {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+}
+
+/* --------------------------------------------------------------------------
+   10. GlassModal (unified with .rupee-dialog)
+   -------------------------------------------------------------------------- */
+.glass-modal {
+  border-radius: var(--r-dialog);
+  background: var(--surface-dialog);
+  backdrop-filter: blur(32px);
+  -webkit-backdrop-filter: blur(32px);
+  border: 1px solid var(--border-panel);
+  box-shadow: var(--shadow-lg);
+}
+
+/* --------------------------------------------------------------------------
+   11. GlassLoader (Uiverse: A-nshuman/fluffy-fox-90, MIT)
    -------------------------------------------------------------------------- */
 .glass-loader {
   display: inline-flex;
   align-items: center;
   gap: 4px;
   padding: 4px;
-  border-radius: var(--radius-sm);
+  border-radius: 8px;
   border: 1px solid var(--border-glass);
   background: rgba(255, 255, 255, 0.04);
   width: 52px;
@@ -357,7 +509,7 @@
 
 @keyframes glassBlockPulse {
   0%, 100% {
-    opacity: 0.28;
+    opacity: 0.25;
     transform: scaleY(0.75);
   }
   50% {
@@ -367,65 +519,82 @@
 }
 
 /* --------------------------------------------------------------------------
-   7. GlassTooltip (adapted from Uiverse.io by Cksunandh / afraid-snail-51, MIT)
-   Floating monochrome glass tooltip with rotated diamond pointer.
+   12. GlassNavItem & 13. GlassTabs (Uiverse: 3bdel3ziz-T/curly-duck-62, MIT)
    -------------------------------------------------------------------------- */
-.glass-tooltip-wrap {
-  position: relative;
+.glass-nav-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: var(--h-nav-item);
+  padding: 0 var(--space-3);
+  border-radius: var(--r-control);
+  font-family: var(--font-sans);
+  font-size: var(--type-nav);
+  font-weight: 500;
+  color: var(--text-secondary);
+  text-decoration: none;
+  border: 1px solid transparent;
+  transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease;
+}
+
+.glass-nav-item:hover {
+  color: var(--text-primary);
+  background: var(--bg-hover);
+}
+
+.glass-nav-item:hover svg {
+  transform: scale(1.1);
+}
+
+.glass-nav-item svg {
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.glass-nav-item.active {
+  color: var(--text-primary);
+  background: var(--nav-active-bg);
+  border-color: var(--nav-active-border);
+  box-shadow: var(--shadow-xs);
+}
+
+.glass-tabs {
   display: inline-flex;
   align-items: center;
-}
-
-.glass-tooltip {
-  position: absolute;
-  bottom: calc(100% + 10px);
-  left: 50%;
-  transform: translate(-50%, 6px);
-  padding: 0.35rem 0.7rem;
+  gap: var(--space-1);
+  padding: var(--space-1);
   border-radius: var(--radius-full);
-  background: var(--surface-raised);
+  background: var(--surface-input);
   border: 1px solid var(--border-glass);
-  color: var(--text-primary);
-  font-size: 0.74rem;
+}
+
+.glass-tab {
+  height: var(--h-btn-sm);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-full);
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: var(--type-secondary);
   font-weight: 500;
-  white-space: nowrap;
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  box-shadow: var(--shadow-sm);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  transition: opacity 200ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1), visibility 200ms ease;
-  z-index: 40;
+  cursor: pointer;
+  transition: background-color 180ms ease, color 180ms ease;
 }
 
-.glass-tooltip::before {
-  content: "";
-  position: absolute;
-  width: 8px;
-  height: 8px;
-  bottom: -4px;
-  left: 50%;
-  transform: translateX(-50%) rotate(45deg);
-  background: var(--surface-raised);
-  border-right: 1px solid var(--border-glass);
-  border-bottom: 1px solid var(--border-glass);
-}
-
-.glass-tooltip-wrap:hover .glass-tooltip,
-.glass-tooltip-wrap:focus-within .glass-tooltip {
-  opacity: 1;
-  visibility: visible;
-  transform: translate(-50%, 0);
+.glass-tab.is-active {
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-text);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .glass-card,
   .glass-btn,
   .glass-btn::before,
-  .glass-btn svg,
+  .glass-icon-btn,
+  .glass-input-highlight,
   .glass-switch__thumb,
-  .glass-tooltip {
+  .glass-tooltip,
+  .glass-nav-item svg {
     transition: none !important;
   }
   .glass-loader__block {

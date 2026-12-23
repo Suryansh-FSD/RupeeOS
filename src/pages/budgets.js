@@ -10,7 +10,7 @@ import { deleteBudget, saveBudget } from '../services/storageService.js';
 import { triggerN8nWebhook } from '../services/insightsService.js';
 import { confirmAction, openModal } from '../components/modal.js';
 import { showToast } from '../components/toast.js';
-import { getEmptyStateIllustration, getNavIcon } from '../components/icons.js';
+import { getCategoryIconSvg, getEmptyStateIllustration, getNavIcon } from '../components/icons.js';
 
 const viewState = {
   selectedMonth: getCurrentMonth()
@@ -36,7 +36,7 @@ function openBudgetModal({ month, budget = null, categories = [], onSaved }) {
   const optionsHtml = categoryNames
     .map(
       (name) =>
-        `<option value="${escapeHtml(name)}" ${name.toLowerCase() === selectedCategory.toLowerCase() ? 'selected' : ''}>${name === 'Overall' ? '🎯 Overall Monthly Budget' : escapeHtml(name)}</option>`
+        `<option value="${escapeHtml(name)}" ${name.toLowerCase() === selectedCategory.toLowerCase() ? 'selected' : ''}>${name === 'Overall' ? 'Overall Monthly Budget' : escapeHtml(name)}</option>`
     )
     .join('');
 
@@ -263,8 +263,6 @@ export function render(container, appContext) {
         <section class="grid-3 stagger-grid" aria-label="Category budgets">
           ${categoryBudgets
             .map((b) => {
-              const cat = categoryMap.get(b.category.toLowerCase());
-              const icon = cat?.icon || '📦';
               const clampedPct = Math.min(100, Math.max(0, b.percentage));
               const statusLabel =
                 b.status === 'exceeded' ? 'Exceeded' : b.status === 'warning' ? 'Warning' : 'Safe';
@@ -277,7 +275,7 @@ export function render(container, appContext) {
                 <article class="card glass-card">
                   <div class="card-header">
                     <div class="cluster" style="gap: var(--space-2);">
-                      <span aria-hidden="true">${escapeHtml(icon)}</span>
+                      <span class="ref-budget-icon" aria-hidden="true">${getCategoryIconSvg(b.category, 15)}</span>
                       <h3 class="card-title">${escapeHtml(b.category)}</h3>
                     </div>
                     <span class="badge badge-${escapeHtml(b.status)}">${statusLabel} (${b.percentage}%)</span>

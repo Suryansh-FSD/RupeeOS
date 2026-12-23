@@ -659,13 +659,22 @@ time {
   inline-size: 20px;
   block-size: 20px;
   border-radius: 50%;
-  background-color: #EB001B;
+  background-color: rgba(255, 255, 255, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.25);
 }
 
 .mastercard-mark span:last-child {
   margin-inline-start: -8px;
-  background-color: #F79E1B;
-  opacity: 0.9;
+  background-color: rgba(255, 255, 255, 0.2);
+}
+
+[data-theme="light"] .mastercard-mark span {
+  background-color: rgba(9, 9, 11, 0.36);
+  border-color: rgba(9, 9, 11, 0.18);
+}
+
+[data-theme="light"] .mastercard-mark span:last-child {
+  background-color: rgba(9, 9, 11, 0.16);
 }
 
 .debit-card-actions {
@@ -676,9 +685,16 @@ time {
 
 .debit-card-actions .btn {
   flex: 1;
+  height: 38px;
   border-radius: var(--radius-full);
   padding-inline: var(--space-3);
-  font-size: 0.78rem;
+  gap: 6px;
+  white-space: nowrap;
+  font-size: var(--type-secondary);
+}
+
+.debit-card-actions .btn svg {
+  flex-shrink: 0;
 }
 
 /* Period Pills & Selects */
@@ -1634,4 +1650,174 @@ dialog.rupee-dialog.rupee-dialog--lg { width: min(760px, calc(100vw - 2rem)); }
   .sidebar, .app-header, .bottom-nav, .no-print { display: none !important; }
   .app-main { margin-inline-start: 0 !important; }
   body { background: #FFFFFF !important; color: #111827 !important; }
+}
+
+/* === RUPEEOS GOOGLE SANS & LIQUID GLASS HIERARCHY === */
+body {
+  font-family: var(--font-sans);
+  font-size: var(--type-body);
+  font-weight: 400;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Distinct Surface Layers */
+.sidebar {
+  background: var(--surface-sidebar) !important;
+  border: 1px solid var(--border-sidebar) !important;
+  backdrop-filter: blur(28px) saturate(120%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(120%) !important;
+  border-radius: var(--r-panel) !important;
+}
+
+.card,
+.kpi-card,
+.ref-card {
+  background: var(--surface-card) !important;
+  border: 1px solid var(--border-glass) !important;
+  border-radius: var(--r-card) !important;
+  padding: var(--space-5) var(--space-6) !important;
+  backdrop-filter: blur(18px) saturate(120%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(120%) !important;
+}
+
+.debit-card {
+  background: var(--debit-card-bg) !important;
+  border: 1px solid var(--border-panel) !important;
+  border-radius: var(--r-panel) !important;
+}
+
+.rupee-dialog:not(.rupee-dialog--auth) {
+  background: var(--surface-dialog) !important;
+  border: 1px solid var(--border-panel) !important;
+  border-radius: var(--r-dialog) !important;
+  backdrop-filter: blur(32px) saturate(125%) !important;
+  -webkit-backdrop-filter: blur(32px) saturate(125%) !important;
+}
+
+/* Inputs & Controls */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(.auth-pill-input),
+select:not(.ref-period-select),
+.header-search-input {
+  height: var(--h-input);
+  border-radius: var(--r-input);
+  background: var(--surface-input);
+  border: 1px solid var(--border-glass);
+  font-family: var(--font-sans);
+  font-size: var(--type-input);
+  font-weight: 400;
+}
+
+/* Dashboard Card & Period Pill Alignment */
+.ref-debit-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  height: 100%;
+}
+
+.ref-debit-col .debit-card {
+  flex: 1;
+  justify-content: space-between;
+}
+
+.ref-card-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.ref-donut-split {
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  gap: var(--space-4);
+  align-items: center;
+}
+
+.ref-period-select,
+.ref-period-pill {
+  height: 32px !important;
+  padding: 0 12px !important;
+  border-radius: var(--radius-full) !important;
+  font-family: var(--font-sans) !important;
+  font-size: var(--type-secondary) !important;
+  font-weight: 500 !important;
+  gap: 6px;
+  text-decoration: none;
+  line-height: 1;
+}
+
+/* Buttons */
+.btn {
+  height: var(--h-btn-md);
+  border-radius: var(--r-control);
+  font-family: var(--font-sans);
+  font-size: var(--type-button);
+  font-weight: 500;
+}
+.btn-sm {
+  height: var(--h-btn-sm);
+  font-size: var(--type-secondary);
+}
+.btn-lg {
+  height: var(--h-btn-lg);
+}
+
+/* Navigation Items */
+.nav-item {
+  height: var(--h-nav-item);
+  border-radius: var(--r-control);
+  font-family: var(--font-sans);
+  font-size: var(--type-nav);
+  font-weight: 500;
+}
+
+/* Exact Typography Scale */
+.page-title,
+.ref-greeting-title {
+  font-family: var(--font-sans);
+  font-size: var(--type-page) !important;
+  font-weight: 500 !important;
+  letter-spacing: -0.025em;
+  line-height: 1.18;
+}
+
+.section-title {
+  font-family: var(--font-sans);
+  font-size: var(--type-section) !important;
+  font-weight: 500 !important;
+  letter-spacing: -0.015em;
+}
+
+.card-title,
+.ref-card-title {
+  font-family: var(--font-sans);
+  font-size: var(--type-card) !important;
+  font-weight: 500 !important;
+  letter-spacing: -0.01em;
+}
+
+.kpi-value,
+.ref-balance-amount,
+.debit-card-balance {
+  font-family: var(--font-sans) !important;
+  font-size: var(--type-balance) !important;
+  font-weight: 500 !important;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+}
+
+.tabular-nums {
+  font-family: var(--font-sans) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.sidebar-section-label,
+.form-label,
+label,
+.badge {
+  font-family: var(--font-sans);
+  font-size: var(--type-label);
+  font-weight: 500;
 }

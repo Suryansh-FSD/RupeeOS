@@ -1,3 +1,7 @@
+import '@fontsource/google-sans/400.css';
+import '@fontsource/google-sans/500.css';
+import '@fontsource/google-sans/600.css';
+import '@fontsource/google-sans/700.css';
 import './styles/motion.css';
 import './styles/glass-components.css';
 import { escapeHtml, getCurrentMonth } from './utils/formatters.js';
@@ -428,11 +432,35 @@ export async function refresh() {
 
 async function bootstrap() {
   try {
+    const searchParams = new URLSearchParams(window.location.search);
+    const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+    const oauthError =
+      searchParams.get('error_description') ||
+      hashParams.get('error_description') ||
+      searchParams.get('error') ||
+      hashParams.get('error');
+    const isOAuthCallback =
+      searchParams.has('code') ||
+      hashParams.has('access_token') ||
+      hashParams.has('refresh_token');
+
     await initStorage();
     await loadAppState();
     syncRealtimeSubscription();
 
-    activeRouteId = getRouteFromHash();
+    if (oauthError) {
+      showToast(oauthError, 'error');
+    } else if (isOAuthCallback && appState.user) {
+      await saveSettings({ mode: 'supabase', email: appState.user.email || '' });
+      if (window.location.search) {
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
+      activeRouteId = 'dashboard';
+      window.location.hash = '#dashboard';
+    } else {
+      activeRouteId = getRouteFromHash();
+    }
+
     renderCurrentView();
     dismissLoadingScreen();
 

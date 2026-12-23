@@ -1152,3 +1152,45 @@
 [data-theme="light"] .lg-bar--in {
   background: linear-gradient(180deg, #18181B 0%, #52525B 100%);
 }
+
+/* === RUPEEOS LANDING GOOGLE SANS SCALE === */
+.landing-root {
+  font-family: var(--font-sans);
+}
+.lg-hero-title {
+  font-size: var(--type-hero) !important;
+  font-weight: 500 !important;
+  line-height: 1.06;
+  letter-spacing: -0.03em;
+}
+.lg-section-title {
+  font-size: clamp(1.75rem, 3vw, 2.25rem) !important;
+  font-weight: 500 !important;
+  letter-spacing: -0.025em;
+}
+.lg-feature-title {
+  font-size: var(--type-card) !important;
+  font-weight: 500 !important;
+}
+.lg-feature-desc,
+.lg-hero-sub,
+.lg-section-desc {
+  font-weight: 400;
+}
+.lg-btn {
+  height: var(--h-btn-md);
+  font-size: var(--type-button);
+  font-weight: 500;
+}
+.lg-btn--sm {
+  height: var(--h-btn-sm);
+  font-size: var(--type-secondary);
+}
+.lg-btn--lg {
+  height: var(--h-btn-lg);
+}
+.lg-mini-val {
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}

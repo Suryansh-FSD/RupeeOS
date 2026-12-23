@@ -37,7 +37,7 @@ export function openModal({ title, contentHtml, onMount, size = 'md' }) {
   lastFocusedElement = document.activeElement;
 
   const dialog = document.createElement('dialog');
-  dialog.className = size === 'lg' ? 'rupee-dialog rupee-dialog--lg' : 'rupee-dialog';
+  dialog.className = size === 'lg' ? 'rupee-dialog glass-modal rupee-dialog--lg' : 'rupee-dialog glass-modal';
   dialog.setAttribute('aria-labelledby', 'rupee-dialog-title');
   dialog.returnValue = '';
 

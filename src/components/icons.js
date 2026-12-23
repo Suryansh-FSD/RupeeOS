@@ -84,7 +84,48 @@ const NAV_ICON_PATHS = {
     '<path d="M5 12h14" /><path d="m12 5 7 7-7 7" />',
   'plus-circle':
     '<circle cx="12" cy="12" r="9" /><path d="M12 8v8" /><path d="M8 12h8" />',
+  'more-vertical':
+    '<circle cx="12" cy="5" r="1.2" /><circle cx="12" cy="12" r="1.2" /><circle cx="12" cy="19" r="1.2" />',
+  utensils:
+    '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" /><path d="M7 2v20" /><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7" />',
+  zap:
+    '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />',
+  car:
+    '<path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2" /><circle cx="7" cy="17" r="2" /><path d="M9 17h6" /><circle cx="17" cy="17" r="2" />',
+  'book-open':
+    '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" /><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />',
+  film:
+    '<rect width="18" height="18" x="3" y="3" rx="2" /><path d="M7 3v18" /><path d="M3 7.5h4" /><path d="M3 12h18" /><path d="M3 16.5h4" /><path d="M17 3v18" /><path d="M17 7.5h4" /><path d="M17 16.5h4" />',
+  'shopping-bag':
+    '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" /><path d="M3 6h18" /><path d="M16 10a4 4 0 0 1-8 0" />',
+  heart:
+    '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />',
+  target:
+    '<circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><circle cx="12" cy="12" r="1.5" />',
+  tag:
+    '<path d="M12 2H2v10l9.29 9.29a1 1 0 0 0 1.41 0l8.59-8.59a1 1 0 0 0 0-1.41L12 2Z" /><circle cx="7.5" cy="7.5" r="1.25" />',
 };
+
+/**
+ * Returns a crisp monochrome SVG icon for any RupeeOS category name (replaces OS emojis).
+ * @param {string} categoryName
+ * @param {number} [size=16]
+ * @returns {string}
+ */
+export function getCategoryIconSvg(categoryName, size = 16) {
+  const key = String(categoryName || '').trim().toLowerCase();
+  let iconName = 'tag';
+  if (key.includes('overall') || key.includes('budget')) iconName = 'target';
+  else if (key.includes('food') || key.includes('dining') || key.includes('grocer')) iconName = 'utensils';
+  else if (key.includes('bill') || key.includes('utilit') || key.includes('electric')) iconName = 'zap';
+  else if (key.includes('travel') || key.includes('transport') || key.includes('commute')) iconName = 'car';
+  else if (key.includes('educat') || key.includes('book') || key.includes('course')) iconName = 'book-open';
+  else if (key.includes('entertain') || key.includes('movie') || key.includes('media')) iconName = 'film';
+  else if (key.includes('shop')) iconName = 'shopping-bag';
+  else if (key.includes('health') || key.includes('med')) iconName = 'heart';
+  else if (key.includes('salary') || key.includes('income') || key.includes('freelance')) iconName = 'wallet';
+  return getNavIcon(iconName, size);
+}
 
 /**
  * Returns a crisp 24x24 viewBox stroke SVG icon for UI navigation and actions.

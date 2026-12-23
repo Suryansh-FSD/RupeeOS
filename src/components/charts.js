@@ -17,7 +17,7 @@ const FALLBACK_PALETTE = [
   '#3F3F46'  // Deep Charcoal
 ];
 
-const FONT_FAMILY = "'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+const FONT_FAMILY = "'Google Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
 
 function getThemeChartColors() {
   const isLight =
@@ -334,7 +334,11 @@ export function renderMonthlyBarChart(canvasOrId, monthlyTrend = [], options = {
   }
 
   const theme = getThemeChartColors();
-  const labels = items.map((d) => d.label || d.month);
+  const fullLabels = items.map((d) => d.label || d.month);
+  const labels = fullLabels.map((lbl) => {
+    const m = String(lbl).match(/^([A-Za-z]{3})[a-z]*\s+(\d{4})$/);
+    return m ? `${m[1]} '${m[2].slice(2)}` : lbl;
+  });
   const incomeData = items.map((d) => Number(d.income) || 0);
   const expenseData = items.map((d) => Number(d.expense) || 0);
   const legendPosition = options?.legendPosition || 'right';
@@ -394,7 +398,11 @@ export function renderMonthlyBarChart(canvasOrId, monthlyTrend = [], options = {
           border: { display: false },
           ticks: {
             color: theme.textSecondary,
-            font: { family: FONT_FAMILY, size: 11 },
+            maxRotation: 0,
+            minRotation: 0,
+            autoSkip: true,
+            padding: 8,
+            font: { family: FONT_FAMILY, size: 11, weight: '500' },
           },
         },
         y: {
@@ -510,7 +518,10 @@ export function renderDailyLineChart(canvasOrId, dailyTrend = []) {
           ticks: {
             color: theme.textSecondary,
             maxTicksLimit: 10,
-            font: { family: FONT_FAMILY, size: 11 },
+            maxRotation: 0,
+            minRotation: 0,
+            padding: 8,
+            font: { family: FONT_FAMILY, size: 11, weight: '500' },
           },
         },
         y: {

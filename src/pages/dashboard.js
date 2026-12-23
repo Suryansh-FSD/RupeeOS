@@ -18,7 +18,7 @@ import {
   renderMonthlyBarChart
 } from '../components/charts.js';
 import { openTransactionModal } from './transactions.js';
-import { getEmptyStateIllustration, getNavIcon } from '../components/icons.js';
+import { getCategoryIconSvg, getEmptyStateIllustration, getNavIcon } from '../components/icons.js';
 import { animateCounter } from '../utils/motion.js';
 
 const DONUT_COLORS = [
@@ -109,13 +109,11 @@ export function render(container, appContext) {
           ${evaluatedBudgets
             .slice(0, 3)
             .map((b, idx) => {
-              const cat = categoryMap.get(String(b.category || '').toLowerCase());
-              const icon = cat?.icon || '🎯';
               const clampedPct = Math.min(100, Math.max(0, b.percentage));
               const fillColor = DONUT_COLORS[idx % DONUT_COLORS.length];
               return `
                 <li class="ref-budget-item">
-                  <span class="ref-budget-icon" aria-hidden="true">${escapeHtml(icon)}</span>
+                  <span class="ref-budget-icon" aria-hidden="true">${getCategoryIconSvg(b.category, 15)}</span>
                   <div class="ref-budget-info">
                     <div class="ref-budget-top">
                       <span class="ref-budget-name">${escapeHtml(b.category)}</span>
@@ -147,13 +145,11 @@ export function render(container, appContext) {
         <ul class="ref-tx-list">
           ${recentTx
             .map((tx) => {
-              const cat = categoryMap.get(String(tx.category || '').toLowerCase());
-              const icon = cat?.icon || '📦';
               const isIncome = tx.type === 'income';
               return `
                 <li class="ref-tx-row">
                   <div class="ref-tx-left">
-                    <span class="ref-tx-icon ${isIncome ? 'ref-tx-icon--income' : ''}" aria-hidden="true">${escapeHtml(icon)}</span>
+                    <span class="ref-tx-icon ${isIncome ? 'ref-tx-icon--income' : ''}" aria-hidden="true">${getCategoryIconSvg(tx.category, 15)}</span>
                     <div class="ref-tx-meta">
                       <div class="ref-tx-title">${escapeHtml(tx.title)}</div>
                       <div class="ref-tx-date">${escapeHtml(formatDate(tx.date))}</div>
@@ -164,7 +160,7 @@ export function render(container, appContext) {
                       ${isIncome ? '+' : '-'}${escapeHtml(formatINR(tx.amount))}
                     </span>
                     <button type="button" class="ref-tx-more" data-dash-edit="${escapeHtml(tx.id)}" aria-label="Edit ${escapeHtml(tx.title)}">
-                      ⋮
+                      ${getNavIcon('more-vertical', 15)}
                     </button>
                   </div>
                 </li>
@@ -241,7 +237,10 @@ export function render(container, appContext) {
       <article class="glass-card ref-card">
         <div class="ref-card-header">
           <h2 class="card-title">Budget Overview</h2>
-          <a href="#budgets" class="ref-period-pill">This Month ⌄</a>
+          <a href="#budgets" class="ref-period-pill">
+            <span>This Month</span>
+            ${getNavIcon('chevron-down', 12)}
+          </a>
         </div>
         <div class="ref-card-body">
           ${budgetRowsHtml}

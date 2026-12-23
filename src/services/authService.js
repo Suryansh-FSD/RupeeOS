@@ -148,7 +148,12 @@ export async function signInWithGoogle(redirectTo) {
   try {
     const { data, error } = await client.auth.signInWithOAuth({
       provider: 'google',
-      options: targetRedirect ? { redirectTo: targetRedirect } : undefined
+      options: {
+        ...(targetRedirect ? { redirectTo: targetRedirect } : {}),
+        queryParams: {
+          prompt: 'select_account'
+        }
+      }
     });
     if (error) {
       return { url: null, error };

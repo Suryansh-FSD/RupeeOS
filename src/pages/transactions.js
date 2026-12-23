@@ -26,7 +26,7 @@ import { extractReceiptDetails } from '../services/ocrService.js';
 import { isSupabaseConfigured } from '../services/supabaseClient.js';
 import { confirmAction, openModal } from '../components/modal.js';
 import { showToast } from '../components/toast.js';
-import { getEmptyStateIllustration, getNavIcon } from '../components/icons.js';
+import { getCategoryIconSvg, getEmptyStateIllustration, getNavIcon } from '../components/icons.js';
 
 const viewState = {
   search: '',
@@ -732,15 +732,12 @@ export function render(container, appContext) {
   const categoryOptionsHtml = categories
     .map(
       (c) =>
-        `<option value="${escapeHtml(c.name)}" ${viewState.category.toLowerCase() === c.name.toLowerCase() ? 'selected' : ''}>${escapeHtml(c.icon || '')} ${escapeHtml(c.name)}</option>`
+        `<option value="${escapeHtml(c.name)}" ${viewState.category.toLowerCase() === c.name.toLowerCase() ? 'selected' : ''}>${escapeHtml(c.name)}</option>`
     )
     .join('');
 
   const rowsHtml = filtered
     .map((tx) => {
-      const cat = categoryMap.get(String(tx.category || '').toLowerCase());
-      const catColor = cat?.color || '#64748b';
-      const catIcon = cat?.icon || '📦';
       const amountClass = tx.type === 'income' ? 'amount-income' : 'amount-expense';
       const sign = tx.type === 'income' ? '+' : '-';
 
@@ -754,9 +751,8 @@ export function render(container, appContext) {
             ${tx.notes ? `<div style="font-size: var(--text-xs); color: var(--text-muted);">${escapeHtml(tx.notes)}</div>` : ''}
           </td>
           <td data-label="Category">
-            <span class="badge badge-neutral">
-              <span aria-hidden="true" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${escapeHtml(catColor)};"></span>
-              <span aria-hidden="true">${escapeHtml(catIcon)}</span>
+            <span class="badge badge-neutral" style="display: inline-flex; align-items: center; gap: 6px;">
+              <span aria-hidden="true" style="display: inline-flex;">${getCategoryIconSvg(tx.category, 13)}</span>
               ${escapeHtml(tx.category)}
             </span>
           </td>
