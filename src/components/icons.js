@@ -105,47 +105,47 @@ export function getNavIcon(name, size = 18) {
 export function getEmptyStateIllustration(kind) {
   if (kind === 'no-budgets') {
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120" width="160" height="120" fill="none" aria-hidden="true">
-      <ellipse cx="80" cy="62" rx="54" ry="20" transform="rotate(-18 80 62)" stroke="#8B7CE8" stroke-opacity="0.28" stroke-width="1.2" stroke-dasharray="6 5" />
-      <circle cx="80" cy="60" r="34" fill="#111B2C" stroke="#FFFFFF" stroke-opacity="0.12" stroke-width="1.5" />
-      <circle cx="80" cy="60" r="26" stroke="#172235" stroke-width="5" />
-      <path d="M 80 34 A 26 26 0 0 1 106 60" stroke="#A78BFA" stroke-width="4.5" stroke-linecap="round" />
-      <path d="M 102 74 A 26 26 0 0 1 65 81" stroke="#35C9A2" stroke-width="4" stroke-linecap="round" stroke-opacity="0.85" />
-      <path d="M 74 52 H 86 M 74 57 H 85 M 77.5 52 C 81.5 52, 83 54.2, 83 57 C 83 60, 80.5 62.2, 75 62.2 L 84 70" stroke="#F5F5FA" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+      <ellipse cx="80" cy="62" rx="54" ry="20" transform="rotate(-18 80 62)" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="1.2" stroke-dasharray="6 5" />
+      <circle cx="80" cy="60" r="34" fill="#141418" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="1.5" />
+      <circle cx="80" cy="60" r="26" stroke="#27272A" stroke-width="5" />
+      <path d="M 80 34 A 26 26 0 0 1 106 60" stroke="#FAFAFA" stroke-width="4.5" stroke-linecap="round" />
+      <path d="M 102 74 A 26 26 0 0 1 65 81" stroke="#A1A1AA" stroke-width="4" stroke-linecap="round" stroke-opacity="0.85" />
+      <path d="M 74 52 H 86 M 74 57 H 85 M 77.5 52 C 81.5 52, 83 54.2, 83 57 C 83 60, 80.5 62.2, 75 62.2 L 84 70" stroke="#FAFAFA" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
     </svg>`;
   }
 
   if (kind === 'no-search-results') {
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120" width="160" height="120" fill="none" aria-hidden="true">
-      <rect x="34" y="28" width="76" height="58" rx="10" fill="#111B2C" stroke="#FFFFFF" stroke-opacity="0.12" stroke-width="1.4" />
-      <rect x="44" y="40" width="40" height="6" rx="3" fill="#A78BFA" fill-opacity="0.24" />
-      <rect x="44" y="53" width="54" height="5" rx="2.5" fill="#8B7CE8" fill-opacity="0.2" />
-      <rect x="44" y="65" width="32" height="5" rx="2.5" fill="#A1A9B8" fill-opacity="0.22" />
-      <circle cx="96" cy="64" r="20" fill="#080D19" stroke="#A78BFA" stroke-width="2.4" />
-      <path d="M 110 78 L 125 93" stroke="#A78BFA" stroke-width="3.2" stroke-linecap="round" />
-      <path d="M 90 58 L 102 70 M 102 58 L 90 70" stroke="#F07886" stroke-width="2" stroke-linecap="round" />
+      <rect x="34" y="28" width="76" height="58" rx="10" fill="#141418" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="1.4" />
+      <rect x="44" y="40" width="40" height="6" rx="3" fill="#FFFFFF" fill-opacity="0.28" />
+      <rect x="44" y="53" width="54" height="5" rx="2.5" fill="#FFFFFF" fill-opacity="0.18" />
+      <rect x="44" y="65" width="32" height="5" rx="2.5" fill="#A1A1AA" fill-opacity="0.22" />
+      <circle cx="96" cy="64" r="20" fill="#09090B" stroke="#FAFAFA" stroke-width="2.4" />
+      <path d="M 110 78 L 125 93" stroke="#FAFAFA" stroke-width="3.2" stroke-linecap="round" />
+      <path d="M 90 58 L 102 70 M 102 58 L 90 70" stroke="#A1A1AA" stroke-width="2" stroke-linecap="round" />
     </svg>`;
   }
 
   if (kind === 'empty-reports') {
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120" width="160" height="120" fill="none" aria-hidden="true">
-      <rect x="28" y="24" width="104" height="72" rx="12" fill="#111B2C" stroke="#FFFFFF" stroke-opacity="0.12" stroke-width="1.4" />
+      <rect x="28" y="24" width="104" height="72" rx="12" fill="#141418" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="1.4" />
       <path d="M 40 80 H 120" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="1.2" />
-      <rect x="46" y="62" width="10" height="18" rx="3" fill="#8B7CE8" fill-opacity="0.55" />
-      <rect x="64" y="52" width="10" height="28" rx="3" fill="#A78BFA" fill-opacity="0.65" />
-      <rect x="82" y="58" width="10" height="22" rx="3" fill="#60A5FA" fill-opacity="0.55" />
-      <rect x="100" y="42" width="10" height="38" rx="3" fill="#35C9A2" fill-opacity="0.65" />
-      <path d="M 44 60 C 58 58, 68 45, 84 48 C 96 50, 106 38, 118 33" stroke="#A78BFA" stroke-width="2" stroke-linecap="round" stroke-dasharray="4 4" />
+      <rect x="46" y="62" width="10" height="18" rx="3" fill="#71717A" fill-opacity="0.65" />
+      <rect x="64" y="52" width="10" height="28" rx="3" fill="#A1A1AA" fill-opacity="0.7" />
+      <rect x="82" y="58" width="10" height="22" rx="3" fill="#D4D4D8" fill-opacity="0.65" />
+      <rect x="100" y="42" width="10" height="38" rx="3" fill="#FAFAFA" fill-opacity="0.85" />
+      <path d="M 44 60 C 58 58, 68 45, 84 48 C 96 50, 106 38, 118 33" stroke="#FAFAFA" stroke-width="2" stroke-linecap="round" stroke-dasharray="4 4" />
     </svg>`;
   }
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120" width="160" height="120" fill="none" aria-hidden="true">
-    <rect x="34" y="24" width="92" height="72" rx="12" fill="#111B2C" stroke="#FFFFFF" stroke-opacity="0.12" stroke-width="1.4" />
-    <circle cx="52" cy="44" r="9" fill="#A78BFA" fill-opacity="0.16" stroke="#A78BFA" stroke-width="1.4" />
-    <path d="M 49 40 H 55 M 49 43 H 54.5 M 51 40 C 53 40, 53.8 41.2, 53.8 43 C 53.8 44.5, 52.4 45.6, 49.5 45.6 L 54.2 49.5" stroke="#F5F5FA" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
-    <rect x="68" y="39" width="44" height="5" rx="2.5" fill="#F5F5FA" fill-opacity="0.22" />
-    <rect x="68" y="48" width="28" height="4" rx="2" fill="#A78BFA" fill-opacity="0.28" />
+    <rect x="34" y="24" width="92" height="72" rx="12" fill="#141418" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="1.4" />
+    <circle cx="52" cy="44" r="9" fill="#FFFFFF" fill-opacity="0.12" stroke="#FAFAFA" stroke-width="1.4" />
+    <path d="M 49 40 H 55 M 49 43 H 54.5 M 51 40 C 53 40, 53.8 41.2, 53.8 43 C 53.8 44.5, 52.4 45.6, 49.5 45.6 L 54.2 49.5" stroke="#FAFAFA" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
+    <rect x="68" y="39" width="44" height="5" rx="2.5" fill="#FAFAFA" fill-opacity="0.22" />
+    <rect x="68" y="48" width="28" height="4" rx="2" fill="#FFFFFF" fill-opacity="0.28" />
     <path d="M 46 66 H 114" stroke="#FFFFFF" stroke-opacity="0.12" stroke-width="1.2" stroke-dasharray="4 4" />
-    <rect x="46" y="75" width="38" height="5" rx="2.5" fill="#8B7CE8" fill-opacity="0.3" />
-    <rect x="94" y="75" width="20" height="5" rx="2.5" fill="#35C9A2" fill-opacity="0.4" />
+    <rect x="46" y="75" width="38" height="5" rx="2.5" fill="#A1A1AA" fill-opacity="0.35" />
+    <rect x="94" y="75" width="20" height="5" rx="2.5" fill="#FAFAFA" fill-opacity="0.45" />
   </svg>`;
 }

@@ -1,4 +1,5 @@
 import './styles/motion.css';
+import './styles/glass-components.css';
 import { escapeHtml, getCurrentMonth } from './utils/formatters.js';
 import { evaluateBudgets } from './utils/finance.js';
 import {
@@ -19,6 +20,7 @@ import { openPasswordRecoveryModal } from './components/authModal.js';
 import { dismissLoadingScreen } from './utils/motion.js';
 
 import * as landingPage from './pages/landing.js';
+import * as authPage from './pages/auth.js';
 import * as dashboardPage from './pages/dashboard.js';
 import * as transactionsPage from './pages/transactions.js';
 import * as budgetsPage from './pages/budgets.js';
@@ -111,6 +113,9 @@ function getRouteFromHash() {
   const raw = window.location.hash.replace(/^#\/?/, '').trim().toLowerCase();
   if (!raw || raw === 'landing' || raw === 'home') {
     return 'landing';
+  }
+  if (raw === 'auth' || raw === 'signin' || raw === 'signup') {
+    return raw;
   }
   return ROUTE_MAP.has(raw) ? raw : 'landing';
 }
@@ -364,6 +369,26 @@ function renderCurrentView() {
     return;
   }
 
+  if (activeRouteId === 'auth' || activeRouteId === 'signin' || activeRouteId === 'signup') {
+    destroyAllCharts();
+    shellMounted = false;
+    document.title = activeRouteId === 'signup' ? 'Create Account — RupeeOS' : 'Sign In — RupeeOS';
+    if (typeof cleanupLanding === 'function') {
+      cleanupLanding();
+      cleanupLanding = null;
+    }
+    cleanupLanding = authPage.render(root, {
+      initialTab: activeRouteId === 'signup' ? 'signup' : 'signin',
+      navigate,
+      onAuthenticated: async () => {
+        await loadAppState();
+        syncRealtimeSubscription();
+        navigate('dashboard');
+      }
+    });
+    return;
+  }
+
   if (typeof cleanupLanding === 'function') {
     cleanupLanding();
     cleanupLanding = null;
@@ -377,8 +402,9 @@ function renderCurrentView() {
 }
 
 export function navigate(routeId) {
-  const target = routeId === 'landing' ? 'landing' : ROUTE_MAP.has(routeId) ? routeId : 'dashboard';
-  const targetHash = target === 'landing' ? '#landing' : `#${target}`;
+  const publicRoutes = new Set(['landing', 'auth', 'signin', 'signup']);
+  const target = publicRoutes.has(routeId) ? routeId : ROUTE_MAP.has(routeId) ? routeId : 'dashboard';
+  const targetHash = `#${target}`;
   if (window.location.hash !== targetHash) {
     window.location.hash = targetHash;
     return;
@@ -392,7 +418,7 @@ export async function refresh() {
   try {
     await loadAppState();
     syncRealtimeSubscription();
-    if (activeRouteId !== 'landing') {
+    if (activeRouteId !== 'landing' && activeRouteId !== 'auth' && activeRouteId !== 'signin' && activeRouteId !== 'signup') {
       renderActivePage();
     }
   } catch (err) {
@@ -424,7 +450,11 @@ async function bootstrap() {
         });
         return;
       }
-      if (event === 'SIGNED_IN' && user && activeRouteId === 'landing') {
+      if (
+        event === 'SIGNED_IN' &&
+        user &&
+        (activeRouteId === 'landing' || activeRouteId === 'auth' || activeRouteId === 'signin' || activeRouteId === 'signup')
+      ) {
         await saveSettings({ mode: 'supabase', email: user.email || '' });
         await loadAppState();
         syncRealtimeSubscription();

@@ -1,5 +1,6 @@
 import '../styles/landing.css';
 import { getBrandMarkSvg, getNavIcon } from '../components/icons.js';
+import { GlassLoader, GlassTooltip } from '../components/glass.js';
 import { openAuthModal } from '../components/authModal.js';
 import { openModal } from '../components/modal.js';
 
@@ -44,7 +45,7 @@ const SHOWCASE_VIEWS = {
                 <span class="tabular-nums">₹6,400 / ₹10,000</span>
               </div>
               <div style="height: 6px; border-radius: 999px; background: var(--progress-track); overflow: hidden;">
-                <div style="width: 64%; height: 100%; background: linear-gradient(90deg, #38BDF8, #2563EB); border-radius: 999px;"></div>
+                <div style="width: 64%; height: 100%; background: linear-gradient(90deg, var(--accent-primary), var(--text-muted)); border-radius: 999px;"></div>
               </div>
             </div>
             <div>
@@ -53,7 +54,7 @@ const SHOWCASE_VIEWS = {
                 <span class="tabular-nums">₹2,850 / ₹5,000</span>
               </div>
               <div style="height: 6px; border-radius: 999px; background: var(--progress-track); overflow: hidden;">
-                <div style="width: 57%; height: 100%; background: #38BDF8; border-radius: 999px;"></div>
+                <div style="width: 57%; height: 100%; background: var(--accent-primary); border-radius: 999px;"></div>
               </div>
             </div>
           </div>
@@ -148,8 +149,9 @@ const SHOWCASE_VIEWS = {
         </p>
       </div>
 
-      <div style="font-size: 0.76rem; color: var(--text-muted);">
-        Powered by deterministic local calculations and optional Gemini / Groq edge routing.
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; font-size: 0.76rem; color: var(--text-muted);">
+        <span>Powered by deterministic local calculations and optional Gemini / Groq edge routing.</span>
+        ${GlassLoader('AI Engine Ready')}
       </div>
     </div>
   `
@@ -358,7 +360,7 @@ export function render(container, ctx) {
                         <path
                           class="lg-sparkline-path"
                           d="M2 18 C 16 16, 24 8, 38 11 C 52 14, 62 4, 84 3"
-                          stroke="#38BDF8"
+                          stroke="currentColor"
                           stroke-width="2"
                           stroke-linecap="round"
                         />
@@ -409,7 +411,10 @@ export function render(container, ctx) {
               </div>
 
               <div class="lg-glass lg-float-badge lg-float-delayed">
-                <span style="color: var(--success); display: inline-flex;">${getNavIcon('shield', 16)}</span>
+                ${GlassTooltip({
+                  text: 'Scoped to auth.uid() in Postgres',
+                  contentHtml: `<span style="color: var(--text-primary); display: inline-flex;">${getNavIcon('shield', 16)}</span>`
+                })}
                 <div>
                   <div style="font-weight: 600; line-height: 1.2;">Row-Level Security</div>
                   <div style="font-size: 0.7rem; color: var(--text-muted);">Scoped to your account</div>

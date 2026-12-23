@@ -5,35 +5,57 @@ import { observeReducedMotion } from '../utils/motion.js';
 /** @type {Map<string, Chart>} */
 const chartRegistry = new Map();
 
-/* Restrained Blue & Cyan Liquid Glass chart palette */
+/* Monochrome Liquid Glass grayscale chart palette */
 const FALLBACK_PALETTE = [
-  '#2563EB', // Royal Blue
-  '#0EA5E9', // Sky Cyan
-  '#10B981', // Emerald
-  '#F59E0B', // Amber
-  '#38BDF8', // Light Cyan
-  '#6366F1', // Indigo
-  '#F43F5E', // Coral
-  '#94A3B8'  // Slate
+  '#FAFAFA', // Pure White
+  '#D4D4D8', // Silver
+  '#A1A1AA', // Neutral Grey
+  '#71717A', // Slate Grey
+  '#E4E4E7', // Off-White
+  '#52525B', // Charcoal Grey
+  '#B4B4BC', // Ash Silver
+  '#3F3F46'  // Deep Charcoal
 ];
 
 const FONT_FAMILY = "'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
 
 function getThemeChartColors() {
+  const isLight =
+    typeof document !== 'undefined' &&
+    document.documentElement?.getAttribute('data-theme') === 'light';
+
+  if (isLight) {
+    return {
+      isLight: true,
+      textPrimary: '#09090B',
+      textSecondary: '#52525B',
+      gridColor: 'rgba(9, 9, 11, 0.08)',
+      surfaceBg: '#FFFFFF',
+      tooltipBg: '#09090B',
+      tooltipBorder: 'rgba(9, 9, 11, 0.16)',
+      barIncome: '#09090B',
+      barExpense: '#A1A1AA',
+      linePrimary: '#09090B',
+      lineFill: 'rgba(9, 9, 11, 0.08)',
+      lineIncome: '#18181B',
+      lineIncomeFill: 'rgba(9, 9, 11, 0.08)'
+    };
+  }
+
   return {
     isLight: false,
-    textPrimary: '#F8FAFC',
-    textSecondary: '#A3B3C9',
+    textPrimary: '#FAFAFA',
+    textSecondary: '#A1A1AA',
     gridColor: 'rgba(255, 255, 255, 0.07)',
-    surfaceBg: '#0F172A',
-    tooltipBg: '#0B1324',
-    tooltipBorder: 'rgba(255, 255, 255, 0.16)',
-    barIncome: '#38BDF8',
-    barExpense: '#475569',
-    linePrimary: '#38BDF8',
-    lineFill: 'rgba(56, 189, 248, 0.12)',
-    lineIncome: '#22C55E',
-    lineIncomeFill: 'rgba(34, 197, 94, 0.12)'
+    surfaceBg: '#101014',
+    tooltipBg: '#09090B',
+    tooltipBorder: 'rgba(255, 255, 255, 0.18)',
+    barIncome: '#FAFAFA',
+    barExpense: '#52525B',
+    linePrimary: '#FAFAFA',
+    lineFill: 'rgba(255, 255, 255, 0.1)',
+    lineIncome: '#E4E4E7',
+    lineIncomeFill: 'rgba(255, 255, 255, 0.08)'
   };
 }
 
@@ -269,7 +291,7 @@ export function renderCategoryDoughnut(canvasOrId, categoryData = [], categories
             const dp = tooltip.dataPoints[0];
             const value = Number(dp.parsed) || 0;
             const pct = grandTotal > 0 ? ((value / grandTotal) * 100).toFixed(1) : '0.0';
-            const color = colors[dp.dataIndex] || '#38BDF8';
+            const color = colors[dp.dataIndex] || '#D4D4D8';
 
             el.innerHTML = '';
             const dot = document.createElement('span');
@@ -534,7 +556,7 @@ export function renderBudgetBarChart(canvasOrId, evaluatedBudgets = []) {
   const spentColors = items.map((b) => {
     if (b.status === 'exceeded') return '#EF4444';
     if (b.status === 'warning') return '#F59E0B';
-    return theme.isLight ? '#10B981' : '#22C55E';
+    return theme.isLight ? '#18181B' : '#E4E4E7';
   });
 
   const chart = new Chart(canvas, {

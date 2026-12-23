@@ -90,7 +90,7 @@ function formatMessageHtml(raw) {
   return htmlLines.join('');
 }
 
-const DONUT_COLORS = ['#2563EB', '#0EA5E9', '#10B981', '#F59E0B', '#38BDF8'];
+const DONUT_COLORS = ['#FAFAFA', '#D4D4D8', '#A1A1AA', '#71717A', '#52525B'];
 
 /**
  * Renders the rebuilt Ruppee Agent AI Assistant page.

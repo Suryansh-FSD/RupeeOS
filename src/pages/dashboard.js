@@ -22,14 +22,14 @@ import { getEmptyStateIllustration, getNavIcon } from '../components/icons.js';
 import { animateCounter } from '../utils/motion.js';
 
 const DONUT_COLORS = [
-  '#2563EB',
-  '#0EA5E9',
-  '#10B981',
-  '#F59E0B',
-  '#38BDF8',
-  '#6366F1',
-  '#F43F5E',
-  '#94A3B8'
+  '#FAFAFA',
+  '#D4D4D8',
+  '#A1A1AA',
+  '#71717A',
+  '#E4E4E7',
+  '#52525B',
+  '#B4B4BC',
+  '#3F3F46'
 ];
 
 const viewState = {

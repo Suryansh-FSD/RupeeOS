@@ -838,7 +838,7 @@ time {
 .progress-fill.exceeded { background-color: var(--danger); }
 
 .ref-budget-fill {
-  background-color: #38BDF8;
+  background-color: var(--accent-primary);
 }
 
 .chart-html-tooltip {
@@ -850,12 +850,12 @@ time {
   gap: 8px;
   padding: 7px 11px;
   border-radius: 10px;
-  background: rgba(10, 17, 32, 0.92);
+  background: rgba(12, 12, 15, 0.92);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   border: 1px solid rgba(255, 255, 255, 0.16);
-  box-shadow: 0 10px 28px rgba(2, 6, 18, 0.5);
-  color: #F8FAFC;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+  color: #FAFAFA;
   font-family: var(--font-sans);
   font-size: 12px;
   font-weight: 500;

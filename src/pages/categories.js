@@ -22,7 +22,7 @@ const QUICK_EMOJIS = ['🍔', '🚇', '🛍️', '📚', '🎬', '⚡', '💊', 
 function openCategoryModal({ category = null, categories = [], onSaved }) {
   const isEdit = Boolean(category?.id);
   const initialType = category?.type || 'expense';
-  const initialColor = category?.color || '#8B7CE8';
+  const initialColor = category?.color || '#D4D4D8';
   const initialIcon = category?.icon || '📦';
 
   const contentHtml = `

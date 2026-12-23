@@ -100,8 +100,8 @@
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  border: 2px solid rgba(56, 189, 248, 0.16);
-  border-top-color: var(--accent-primary, #38BDF8);
+  border: 2px solid rgba(255, 255, 255, 0.14);
+  border-top-color: var(--accent-primary, #F4F4F5);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -118,12 +118,12 @@
   width: 44px;
   height: 44px;
   border-radius: 12px;
-  background-color: var(--btn-primary-bg, #2563EB);
-  color: #FFFFFF;
+  background-color: var(--btn-primary-bg, #FAFAFA);
+  color: var(--btn-primary-text, #09090B);
   font-family: var(--font-mono, monospace);
   font-weight: 700;
   font-size: 1.25rem;
-  box-shadow: 0 8px 24px rgba(37, 99, 235, 0.32);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
 }
 
 .btn:active:not(:disabled) {
